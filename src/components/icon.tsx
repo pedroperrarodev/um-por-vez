@@ -22,6 +22,10 @@ const ICONS = {
   clock: ['clock', 'schedule'],
   skip: ['forward.end', 'skip_next'],
   house: ['sparkles', 'cottage'],
+  bell: ['bell', 'notifications'],
+  note: ['note.text', 'sticky_note_2'],
+  gift: ['gift', 'redeem'],
+  hourglass: ['hourglass', 'hourglass_empty'],
 } as const;
 
 export type IconName = keyof typeof ICONS;

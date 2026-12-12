@@ -16,6 +16,10 @@ export type Task = {
   recurrence: Recurrence;
   time?: string; // HH:MM
   total?: number; // quantidade de atividades, opcional
+  reminder?: number; // minutos antes do horário; só faz sentido com `time`
+  estimate?: number; // estimativa em minutos, sem timer
+  reward?: string;
+  notes?: string;
   done: number;
   completed: boolean;
   source?: 'google';
@@ -38,7 +42,10 @@ type State = {
   currentId?: string;
 };
 
-export type NewTask = Pick<Task, 'title' | 'area' | 'when' | 'recurrence' | 'time' | 'total'>;
+export type NewTask = Pick<
+  Task,
+  'title' | 'area' | 'when' | 'recurrence' | 'time' | 'total' | 'reminder' | 'estimate' | 'reward' | 'notes'
+>;
 export type NewRoutine = Pick<Routine, 'name' | 'schedule' | 'items'>;
 
 type Action =
@@ -61,7 +68,19 @@ const seed = (): State => ({
     { id: 't1', title: 'Aula de inglês', area: 'estudo', when: 'hoje', recurrence: 'nao', time: '09:00', done: 0, completed: true },
     { id: 't2', title: 'Tomar remédio', area: 'pessoal', when: 'hoje', recurrence: 'nao', time: '14:00', done: 0, completed: false },
     { id: 't3', title: 'Reunião de alinhamento', area: 'trabalho', when: 'hoje', recurrence: 'nao', time: '16:30', done: 0, completed: false, source: 'google' },
-    { id: 't4', title: 'Revisar capítulo 4 de Estatística', area: 'estudo', when: 'hoje', recurrence: 'nao', total: 3, done: 1, completed: false },
+    {
+      id: 't4',
+      title: 'Revisar capítulo 4 de Estatística',
+      area: 'estudo',
+      when: 'hoje',
+      recurrence: 'nao',
+      total: 3,
+      done: 1,
+      completed: false,
+      estimate: 30,
+      reward: 'Café com calma',
+      notes: 'Páginas 80 a 95. Fazer só os exercícios ímpares.',
+    },
     { id: 't5', title: 'Responder e-mails do trabalho', area: 'trabalho', when: 'hoje', recurrence: 'nao', done: 0, completed: false },
     { id: 't6', title: 'Lavar a louça', area: 'pessoal', when: 'hoje', recurrence: 'semanal', done: 0, completed: false },
   ],

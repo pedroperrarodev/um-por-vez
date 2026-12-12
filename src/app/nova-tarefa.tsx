@@ -2,14 +2,22 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
-import { Field, form, SheetFooter, SheetHeader, SheetScroll, StepButton } from '@/components/form';
+import { Field, form, OptionRow, SheetFooter, SheetHeader, SheetInput, SheetScroll, StepButton } from '@/components/form';
 import { Icon } from '@/components/icon';
 import { Text } from '@/components/text';
-import { Chip, PrimaryButton, Toggle } from '@/components/ui';
+import { Chip, PrimaryButton } from '@/components/ui';
 import { AREA_LABEL, RECURRENCE_LABEL, useStore, WHEN_LABEL, type Area, type Recurrence, type When } from '@/store';
 import { colors } from '@/theme';
 
 const MAX_ACTIVITIES = 20;
+const REMINDERS = [
+  { value: 0, label: 'Na hora' },
+  { value: 5, label: '5 min' },
+  { value: 15, label: '15 min' },
+  { value: 30, label: '30 min' },
+  { value: 60, label: '1 h' },
+];
+const ESTIMATES = [15, 30, 45, 60, 90];
 
 // Horário em passos de 15 min; começa na próxima hora cheia.
 const nextHour = () => (new Date().getHours() + 1) % 24;
@@ -27,6 +35,12 @@ export default function NovaTarefaScreen() {
   const [recurrence, setRecurrence] = useState<Recurrence>('nao');
   const [hasTime, setHasTime] = useState(false);
   const [minutes, setMinutes] = useState(nextHour() * 60);
+  const [reminder, setReminder] = useState<number>();
+  const [estimate, setEstimate] = useState<number>();
+  const [hasReward, setHasReward] = useState(false);
+  const [reward, setReward] = useState('');
+  const [hasNotes, setHasNotes] = useState(false);
+  const [notes, setNotes] = useState('');
 
   const canSave = title.trim().length > 0;
 
@@ -40,6 +54,10 @@ export default function NovaTarefaScreen() {
         recurrence,
         total: total || undefined,
         time: hasTime ? fmt(minutes) : undefined,
+        reminder: hasTime ? reminder : undefined,
+        estimate,
+        reward: hasReward ? reward.trim() || undefined : undefined,
+        notes: hasNotes ? notes.trim() || undefined : undefined,
       },
     });
     router.back();
@@ -98,18 +116,8 @@ export default function NovaTarefaScreen() {
           ))}
         </Field>
 
-        <View style={[form.card, styles.timeCard]}>
-          <View style={styles.timeRow}>
-            <Icon name="clock" size={18} />
-            <Text weight="bold" size={14} style={form.flex}>
-              Horário
-            </Text>
-            <Text size={13} color={colors.ink2}>
-              {hasTime ? fmt(minutes) : 'Opcional'}
-            </Text>
-            <Toggle value={hasTime} label="Definir horário" onChange={setHasTime} />
-          </View>
-          {hasTime ? (
+        <View style={styles.options}>
+          <OptionRow icon="clock" title="Horário" value={fmt(minutes)} on={hasTime} onToggle={setHasTime}>
             <View style={[form.stepper, styles.timeStepper]}>
               <StepButton icon="minus" label="15 minutos antes" onPress={() => setMinutes((m) => m - 15)} />
               <Text weight="extrabold" size={15} style={styles.timeValue}>
@@ -117,7 +125,61 @@ export default function NovaTarefaScreen() {
               </Text>
               <StepButton icon="plus" label="15 minutos depois" onPress={() => setMinutes((m) => m + 15)} />
             </View>
+          </OptionRow>
+
+          {/* Lembrete só existe em relação a um horário. */}
+          {hasTime ? (
+            <OptionRow
+              icon="bell"
+              title="Lembrete antes"
+              value={REMINDERS.find((r) => r.value === reminder)?.label}
+              on={reminder !== undefined}
+              onToggle={(on) => setReminder(on ? 15 : undefined)}>
+              <View style={form.chips}>
+                {REMINDERS.map((r) => (
+                  <Chip key={r.value} label={r.label} selected={r.value === reminder} onPress={() => setReminder(r.value)} />
+                ))}
+              </View>
+            </OptionRow>
           ) : null}
+
+          <OptionRow
+            icon="hourglass"
+            title="Tempo estimado"
+            value={estimate ? `~${estimate} min` : undefined}
+            on={estimate !== undefined}
+            onToggle={(on) => setEstimate(on ? 30 : undefined)}>
+            <View style={form.chips}>
+              {ESTIMATES.map((m) => (
+                <Chip key={m} label={`${m} min`} selected={m === estimate} onPress={() => setEstimate(m)} />
+              ))}
+            </View>
+          </OptionRow>
+
+          <OptionRow icon="gift" title="Recompensa" value={reward.trim() || undefined} on={hasReward} onToggle={setHasReward}>
+            <SheetInput
+              value={reward}
+              onChangeText={setReward}
+              placeholder="Ex.: café, um episódio, 10 min de pausa"
+              placeholderTextColor={colors.ink3}
+              accessibilityLabel="Recompensa ao concluir"
+              autoFocus
+              style={[form.input, styles.innerInput]}
+            />
+          </OptionRow>
+
+          <OptionRow icon="note" title="Notas" value={notes.trim() ? 'Com notas' : undefined} on={hasNotes} onToggle={setHasNotes}>
+            <SheetInput
+              value={notes}
+              onChangeText={setNotes}
+              placeholder="Onde parou, links, o que precisa…"
+              placeholderTextColor={colors.ink3}
+              accessibilityLabel="Notas da tarefa"
+              autoFocus
+              multiline
+              style={[form.input, form.textArea, styles.innerInput]}
+            />
+          </OptionRow>
         </View>
       </SheetScroll>
 
@@ -130,8 +192,8 @@ export default function NovaTarefaScreen() {
 
 const styles = StyleSheet.create({
   stepValue: { width: 26, textAlign: 'center', fontVariant: ['tabular-nums'] },
-  timeCard: { marginTop: 18, flexDirection: 'column', alignItems: 'stretch', paddingRight: 12, paddingVertical: 12, gap: 10 },
-  timeRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  options: { marginTop: 10 },
   timeStepper: { alignSelf: 'flex-start' },
+  innerInput: { marginTop: 0 },
   timeValue: { width: 56, textAlign: 'center', fontVariant: ['tabular-nums'] },
 });

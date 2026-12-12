@@ -1,16 +1,18 @@
 import { router } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
-import { Keyboard, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Keyboard, Platform, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance, type TextInputProps } from 'react-native';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon } from '@/components/icon';
+import { Icon, type IconName } from '@/components/icon';
 import { Tap } from '@/components/tap';
 import { Text } from '@/components/text';
+import { Toggle } from '@/components/ui';
 import { colors, fonts } from '@/theme';
 
 // Peças compartilhadas pelos formulários em sheet (nova tarefa / nova rotina).
 
 export const SHEET_DETENT = 0.9;
+const FOOTER_SPACE = 120;
 
 // Altura do teclado aberto. Usado no lugar do KeyboardAvoidingView: dentro do formSheet o KAV
 // mede a própria posição relativa à sheet (não à tela) e erra o deslocamento. Como a sheet
@@ -32,18 +34,46 @@ export function useKeyboardHeight() {
 
 // Conteúdo rolável da sheet. Arrastar fecha o teclado (comportamento nativo) e, com ele aberto,
 // sobra espaço no fim pra alcançar os últimos campos — antes o "Horário" voltava pra trás do botão.
+const RevealContext = createContext<() => void>(() => {});
+
 export function SheetScroll({ children }: { children: ReactNode }) {
+  const ref = useRef<ScrollViewInstance>(null);
+  const keyboard = useKeyboardHeight();
+  // Campo de texto no fim do formulário ganhou foco: rola até ele depois que o teclado sobe.
+  const reveal = useCallback(() => {
+    setTimeout(() => ref.current?.scrollToEnd({ animated: true }), 300);
+  }, []);
+
   return (
+    <RevealContext value={reveal}>
     <ScrollView
+      ref={ref}
       keyboardShouldPersistTaps="handled"
       // NOTE: no formSheet do iOS o arrasto vertical é disputado com a própria sheet, então o
       // dismiss por arrasto nem sempre dispara; por isso os controles também fecham o teclado.
       keyboardDismissMode="on-drag"
       onScrollBeginDrag={Keyboard.dismiss}
-      contentContainerStyle={form.content}
+      // Folga do tamanho do rodapé: no iOS 26 a sheet flutuante tem área de layout maior que a
+      // visível e o último campo ficava sob o botão.
+      contentContainerStyle={[form.content, { paddingBottom: FOOTER_SPACE + (keyboard > 100 ? keyboard : 0) }]}
       showsVerticalScrollIndicator={false}>
       {children}
     </ScrollView>
+    </RevealContext>
+  );
+}
+
+// TextInput de dentro da sheet que se mantém visível acima do teclado ao receber foco.
+export function SheetInput({ onFocus, ...props }: TextInputProps) {
+  const reveal = use(RevealContext);
+  return (
+    <TextInput
+      {...props}
+      onFocus={(e) => {
+        reveal();
+        onFocus?.(e);
+      }}
+    />
   );
 }
 
@@ -60,6 +90,39 @@ export function SheetFooter({ children }: { children: ReactNode }) {
   // Teclado físico no Android dispara o evento só com a barra acessória (altura pequena): conta como fechado.
   const base = keyboard > 100 ? keyboard : safe;
   return <View style={[form.footer, { paddingBottom: base + overflow + 8 }]}>{children}</View>;
+}
+
+// Campo opcional: linha com toggle; ligado, mostra o valor à direita e abre o ajuste embaixo.
+export function OptionRow({
+  icon,
+  title,
+  value,
+  on,
+  onToggle,
+  children,
+}: {
+  icon: IconName;
+  title: string;
+  value?: string;
+  on: boolean;
+  onToggle: (v: boolean) => void;
+  children?: ReactNode;
+}) {
+  return (
+    <View style={[form.card, form.option]}>
+      <View style={form.optionRow}>
+        <Icon name={icon} size={18} />
+        <Text weight="bold" size={14} style={form.flex}>
+          {title}
+        </Text>
+        <Text size={13} color={colors.ink2} numberOfLines={1} style={form.optionValue}>
+          {on && value ? value : 'Opcional'}
+        </Text>
+        <Toggle value={on} label={title} onChange={onToggle} />
+      </View>
+      {on ? children : null}
+    </View>
+  );
 }
 
 export function SheetHeader({ title, labelId }: { title: string; labelId: string }) {
@@ -159,6 +222,10 @@ export const form = StyleSheet.create({
   },
   stepDisabled: { opacity: 0.4 },
   field: { marginTop: 18, gap: 8 },
+  option: { flexDirection: 'column', alignItems: 'stretch', paddingRight: 12, paddingVertical: 12, gap: 10 },
+  optionRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  optionValue: { maxWidth: 120 },
+  textArea: { height: 88, paddingTop: 12, textAlignVertical: 'top' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   footer: { paddingHorizontal: 20, paddingTop: 8, backgroundColor: colors.sheet },
   cta: { height: 48, borderRadius: 24 },

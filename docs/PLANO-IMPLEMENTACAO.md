@@ -88,6 +88,9 @@ Referência: canvas "Um por Vez — telas básicas" no Claude Design (versão pr
 | **Finalizar** | Conclui a tarefa inteira e fecha | ✅ | `POST /tasks/{id}/finish`. |
 | Anéis concêntricos no fundo | Visual | ✅ | — |
 | Tarefa inexistente (id inválido) | Mensagem + **Voltar** | ✅ | 404 da API cai no mesmo estado. |
+| "~N min" abaixo do título | Tempo estimado, quando definido | ✅ | — |
+| Card **Notas** | Notas da tarefa, quando definidas | ✅ | — |
+| "Depois disso: recompensa" + alerta ao concluir | Reforço positivo, quando definida | ✅ | — |
 
 ### 2.3 Tarefas (`(tabs)/tarefas.tsx`)
 
@@ -113,7 +116,11 @@ Referência: canvas "Um por Vez — telas básicas" no Claude Design (versão pr
 | Chips **Área** | Estudo / Trabalho / Pessoal | ✅ | — |
 | Chips **Quando?** | Hoje / Amanhã / Essa semana / Algum dia | 🟡 | Hoje é rótulo; com API vira `dueDate` calculada. "Amanhã" não migra sozinho pra "Hoje" no dia seguinte até lá. |
 | Chips **Rotina** | Não / Toda semana / Fins de semana (salva o tipo) | 🟡 | Recorrência real gerada no servidor (job diário). |
-| **Horário** (toggle + −/+ 15 min) | Define `HH:MM` | ✅ | Lembrete por notificação (`expo-notifications`) — pendente. |
+| **Horário** (toggle + −/+ 15 min) | Define `HH:MM` | ✅ | — |
+| **Lembrete antes** (só com horário) | Na hora / 5 / 15 / 30 min / 1 h — **salva, mas ainda não notifica** | 🟡 | Notificação local agendada (`expo-notifications`, seção 5). |
+| **Tempo estimado** | 15–90 min, só estimativa (sem timer); aparece na meta da tarefa e no foco | ✅ | — |
+| **Recompensa** | Texto livre; no foco aparece "Depois disso: …" e, ao concluir, um alerta lembra a recompensa | ✅ | — |
+| **Notas** | Texto livre multilinha; aparece no Modo foco | ✅ | — |
 | **Adicionar** | Cria e fecha (desabilitado sem título) | ✅ | `POST /tasks`. |
 
 ### 2.5 Rotinas (`(tabs)/rotinas.tsx`)
@@ -170,7 +177,7 @@ não desenha sob ancestral com alpha < 1 e não se recupera.
 ### Modelo
 
 ```text
-Task     { id, title, area, when, dueDate?, time?, total?, done, completed, recurrence, routineId?, source?, externalId?, order, createdAt, updatedAt }
+Task     { id, title, area, when, dueDate?, time?, reminder?, estimate?, reward?, notes?, total?, done, completed, recurrence, routineId?, source?, externalId?, order, createdAt, updatedAt }
 Routine  { id, name, icon, schedule, days?, items[], active }
 User     { id, name, currentTaskId?, googleConnected }
 ```

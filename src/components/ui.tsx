@@ -107,6 +107,7 @@ export function taskMeta(t: Task) {
   const parts: string[] = [AREA_LABEL[t.area]];
   if (t.completed) parts.push('feita');
   else if (t.total) parts.push(`${t.done} de ${t.total} atividades`);
+  if (!t.completed && t.estimate) parts.push(`~${t.estimate} min`);
   if (t.source === 'google') parts.push('Google Agenda');
   if (t.recurrence !== 'nao') parts.push(RECURRENCE_LABEL[t.recurrence].toLowerCase());
   return parts.join(' · ');
