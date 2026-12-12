@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 
-import { Field, form, SheetFooter, SheetHeader, StepButton } from '@/components/form';
+import { Field, form, SheetFooter, SheetHeader, SheetScroll, StepButton } from '@/components/form';
 import { Icon } from '@/components/icon';
 import { Text } from '@/components/text';
 import { Chip, PrimaryButton, Toggle } from '@/components/ui';
@@ -47,7 +47,7 @@ export default function NovaTarefaScreen() {
 
   return (
     <View style={form.flex}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={form.content} showsVerticalScrollIndicator={false}>
+      <SheetScroll>
         <SheetHeader title="O que precisa fazer?" labelId="tarefa-label" />
         <TextInput
           value={title}
@@ -117,7 +117,7 @@ export default function NovaTarefaScreen() {
             </View>
           ) : null}
         </View>
-      </ScrollView>
+      </SheetScroll>
 
       <SheetFooter>
         <PrimaryButton label="Adicionar" disabled={!canSave} onPress={save} style={form.cta} />

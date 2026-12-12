@@ -21,6 +21,9 @@ const sheet = {
   sheetAllowedDetents: [SHEET_DETENT],
   sheetGrabberVisible: true,
   sheetCornerRadius: 30,
+  // Com um detent só não há pra onde expandir: deixar `true` faz a sheet engolir o arrasto e o
+  // formulário não rola (o "Horário" ficava preso atrás do botão).
+  sheetExpandsWhenScrolledToEdge: false,
   contentStyle: { backgroundColor: colors.sheet },
 };
 

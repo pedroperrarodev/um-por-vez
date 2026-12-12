@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Keyboard, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { LinearTransition, withTiming, type EntryExitAnimationFunction } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -174,7 +174,11 @@ export function TaskRow({
 export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   return (
     <Tap
-      onPress={onPress}
+      onPress={() => {
+        // Escolher uma opção já tira o teclado da frente do resto do formulário.
+        Keyboard.dismiss();
+        onPress();
+      }}
       accessibilityRole="button"
       accessibilityState={{ selected }}
       style={[styles.chip, selected && styles.chipOn]}>
@@ -188,7 +192,10 @@ export function Chip({ label, selected, onPress }: { label: string; selected: bo
 export function Toggle({ value, label, onChange }: { value: boolean; label: string; onChange: (v: boolean) => void }) {
   return (
     <Tap
-      onPress={() => onChange(!value)}
+      onPress={() => {
+        Keyboard.dismiss();
+        onChange(!value);
+      }}
       accessibilityRole="switch"
       accessibilityState={{ checked: value }}
       accessibilityLabel={label}

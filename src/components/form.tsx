@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Keyboard, Platform, StyleSheet, View } from 'react-native';
+import { Keyboard, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
@@ -28,6 +28,23 @@ export function useKeyboardHeight() {
     return () => subs.forEach((s) => s.remove());
   }, []);
   return height;
+}
+
+// Conteúdo rolável da sheet. Arrastar fecha o teclado (comportamento nativo) e, com ele aberto,
+// sobra espaço no fim pra alcançar os últimos campos — antes o "Horário" voltava pra trás do botão.
+export function SheetScroll({ children }: { children: ReactNode }) {
+  return (
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      // NOTE: no formSheet do iOS o arrasto vertical é disputado com a própria sheet, então o
+      // dismiss por arrasto nem sempre dispara; por isso os controles também fecham o teclado.
+      keyboardDismissMode="on-drag"
+      onScrollBeginDrag={Keyboard.dismiss}
+      contentContainerStyle={form.content}
+      showsVerticalScrollIndicator={false}>
+      {children}
+    </ScrollView>
+  );
 }
 
 // Rodapé fixo da sheet (botão principal), sempre acima do teclado e da área segura.

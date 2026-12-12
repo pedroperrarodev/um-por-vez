@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 
-import { Field, form, SheetFooter, SheetHeader, StepButton } from '@/components/form';
+import { Field, form, SheetFooter, SheetHeader, SheetScroll, StepButton } from '@/components/form';
 import { Icon } from '@/components/icon';
 import { Tap } from '@/components/tap';
 import { Text } from '@/components/text';
@@ -33,7 +33,7 @@ export default function NovaRotinaScreen() {
 
   return (
     <View style={form.flex}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={form.content} showsVerticalScrollIndicator={false}>
+      <SheetScroll>
         <SheetHeader title="Nova rotina" labelId="rotina-label" />
         <TextInput
           value={name}
@@ -91,7 +91,7 @@ export default function NovaRotinaScreen() {
             </Text>
           )}
         </View>
-      </ScrollView>
+      </SheetScroll>
 
       <SheetFooter>
         <PrimaryButton label="Criar rotina" disabled={!canSave} onPress={save} style={form.cta} />
