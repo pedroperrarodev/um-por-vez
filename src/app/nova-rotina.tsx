@@ -32,7 +32,8 @@ export default function NovaRotinaScreen() {
   };
 
   return (
-    <View style={form.flex}>
+    // NOTE: ver nova-tarefa.tsx — formSheet exige container não achatado.
+    <View style={form.flex} collapsable={false}>
       <SheetScroll>
         <SheetHeader title="Nova rotina" labelId="rotina-label" />
         <TextInput

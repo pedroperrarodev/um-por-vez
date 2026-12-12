@@ -46,7 +46,9 @@ export default function NovaTarefaScreen() {
   };
 
   return (
-    <View style={form.flex}>
+    // NOTE: `collapsable={false}`: o formSheet do RNScreens aceita no máx. 2 subviews no container;
+    // achatada, esta View vira 3 filhos soltos e a sheet perde o layout/rolagem.
+    <View style={form.flex} collapsable={false}>
       <SheetScroll>
         <SheetHeader title="O que precisa fazer?" labelId="tarefa-label" />
         <TextInput
