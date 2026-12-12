@@ -5,6 +5,7 @@ import { StyleSheet, TextInput, View } from 'react-native';
 import { Field, form, OptionRow, SheetFooter, SheetHeader, SheetInput, SheetScroll, StepButton } from '@/components/form';
 import { Icon } from '@/components/icon';
 import { Text } from '@/components/text';
+import { TimePickerModal } from '@/components/time-picker-modal';
 import { Chip, PrimaryButton } from '@/components/ui';
 import { AREA_LABEL, RECURRENCE_LABEL, useStore, WHEN_LABEL, type Area, type Recurrence, type When } from '@/store';
 import { colors } from '@/theme';
@@ -35,6 +36,7 @@ export default function NovaTarefaScreen() {
   const [recurrence, setRecurrence] = useState<Recurrence>('nao');
   const [hasTime, setHasTime] = useState(false);
   const [minutes, setMinutes] = useState(nextHour() * 60);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [reminder, setReminder] = useState<number>();
   const [estimate, setEstimate] = useState<number>();
   const [hasReward, setHasReward] = useState(false);
@@ -117,15 +119,15 @@ export default function NovaTarefaScreen() {
         </Field>
 
         <View style={styles.options}>
-          <OptionRow icon="clock" title="Horário" value={fmt(minutes)} on={hasTime} onToggle={setHasTime}>
-            <View style={[form.stepper, styles.timeStepper]}>
-              <StepButton icon="minus" label="15 minutos antes" onPress={() => setMinutes((m) => m - 15)} />
-              <Text weight="extrabold" size={15} style={styles.timeValue}>
-                {fmt(minutes)}
-              </Text>
-              <StepButton icon="plus" label="15 minutos depois" onPress={() => setMinutes((m) => m + 15)} />
-            </View>
-          </OptionRow>
+          <OptionRow
+            icon="clock"
+            title="Horário"
+            value={fmt(minutes)}
+            on={hasTime}
+            // Ligar abre o seletor; o horário só vale depois de "Definir".
+            onToggle={(on) => (on ? setPickerOpen(true) : setHasTime(false))}
+            onPressValue={() => setPickerOpen(true)}
+          />
 
           {/* Lembrete só existe em relação a um horário. */}
           {hasTime ? (
@@ -181,6 +183,17 @@ export default function NovaTarefaScreen() {
             />
           </OptionRow>
         </View>
+        {/* Dentro do scroll: a raiz do formSheet só aceita 2 views (scroll + rodapé). */}
+        <TimePickerModal
+          visible={pickerOpen}
+          value={minutes}
+          onCancel={() => setPickerOpen(false)}
+          onConfirm={(m) => {
+            setMinutes(m);
+            setHasTime(true);
+            setPickerOpen(false);
+          }}
+        />
       </SheetScroll>
 
       <SheetFooter>
@@ -193,7 +206,5 @@ export default function NovaTarefaScreen() {
 const styles = StyleSheet.create({
   stepValue: { width: 26, textAlign: 'center', fontVariant: ['tabular-nums'] },
   options: { marginTop: 10 },
-  timeStepper: { alignSelf: 'flex-start' },
   innerInput: { marginTop: 0 },
-  timeValue: { width: 56, textAlign: 'center', fontVariant: ['tabular-nums'] },
 });

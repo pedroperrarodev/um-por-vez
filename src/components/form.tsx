@@ -99,6 +99,7 @@ export function OptionRow({
   value,
   on,
   onToggle,
+  onPressValue,
   children,
 }: {
   icon: IconName;
@@ -106,6 +107,8 @@ export function OptionRow({
   value?: string;
   on: boolean;
   onToggle: (v: boolean) => void;
+  // Tocar na pílula do valor (ex.: reabrir o seletor de horário).
+  onPressValue?: () => void;
   children?: ReactNode;
 }) {
   return (
@@ -115,9 +118,23 @@ export function OptionRow({
         <Text weight="bold" size={14} style={form.flex}>
           {title}
         </Text>
-        <Text size={13} color={colors.ink2} numberOfLines={1} style={form.optionValue}>
-          {on && value ? value : 'Opcional'}
-        </Text>
+        {/* Ligado, o valor vira pílula (como no Calendário da Apple); desligado, só a dica. */}
+        {on && value ? (
+          <Tap
+            accessibilityRole="button"
+            accessibilityLabel={`${title}: ${value}`}
+            disabled={!onPressValue}
+            onPress={onPressValue}
+            style={form.valuePill}>
+            <Text weight="semibold" size={13} numberOfLines={1}>
+              {value}
+            </Text>
+          </Tap>
+        ) : (
+          <Text size={13} color={colors.ink2}>
+            Opcional
+          </Text>
+        )}
         <Toggle value={on} label={title} onChange={onToggle} />
       </View>
       {on ? children : null}
@@ -224,7 +241,7 @@ export const form = StyleSheet.create({
   field: { marginTop: 18, gap: 8 },
   option: { flexDirection: 'column', alignItems: 'stretch', paddingRight: 12, paddingVertical: 12, gap: 10 },
   optionRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  optionValue: { maxWidth: 120 },
+  valuePill: { maxWidth: 130, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, backgroundColor: colors.chip },
   textArea: { height: 88, paddingTop: 12, textAlignVertical: 'top' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   footer: { paddingHorizontal: 20, paddingTop: 8, backgroundColor: colors.sheet },
