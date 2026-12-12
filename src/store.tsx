@@ -18,7 +18,6 @@ export type Task = {
   total?: number; // quantidade de atividades, opcional
   reminder?: number; // minutos antes do horário; só faz sentido com `time`
   estimate?: number; // estimativa em minutos, sem timer
-  reward?: string;
   notes?: string;
   done: number;
   completed: boolean;
@@ -44,7 +43,7 @@ type State = {
 
 export type NewTask = Pick<
   Task,
-  'title' | 'area' | 'when' | 'recurrence' | 'time' | 'total' | 'reminder' | 'estimate' | 'reward' | 'notes'
+  'title' | 'area' | 'when' | 'recurrence' | 'time' | 'total' | 'reminder' | 'estimate' | 'notes'
 >;
 export type NewRoutine = Pick<Routine, 'name' | 'schedule' | 'items'>;
 
@@ -78,7 +77,6 @@ const seed = (): State => ({
       done: 1,
       completed: false,
       estimate: 30,
-      reward: 'Café com calma',
       notes: 'Páginas 80 a 95. Fazer só os exercícios ímpares.',
     },
     { id: 't5', title: 'Responder e-mails do trabalho', area: 'trabalho', when: 'hoje', recurrence: 'nao', done: 0, completed: false },

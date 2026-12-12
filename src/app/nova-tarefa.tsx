@@ -39,10 +39,9 @@ export default function NovaTarefaScreen() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [reminder, setReminder] = useState<number>();
   const [estimate, setEstimate] = useState<number>();
-  const [reward, setReward] = useState('');
   const [notes, setNotes] = useState('');
   // Uma opção aberta por vez, como num acordeão.
-  const [open, setOpen] = useState<'lembrete' | 'estimativa' | 'recompensa' | 'notas'>();
+  const [open, setOpen] = useState<'lembrete' | 'estimativa' | 'notas'>();
   const toggle = (key: NonNullable<typeof open>) => setOpen((cur) => (cur === key ? undefined : key));
 
   const canSave = title.trim().length > 0;
@@ -59,7 +58,6 @@ export default function NovaTarefaScreen() {
         time: hasTime ? fmt(minutes) : undefined,
         reminder: hasTime ? reminder : undefined,
         estimate,
-        reward: reward.trim() || undefined,
         notes: notes.trim() || undefined,
       },
     });
@@ -160,23 +158,6 @@ export default function NovaTarefaScreen() {
                 />
               ))}
             </View>
-          </OptionRow>
-
-          <OptionRow
-            icon="gift"
-            title="Recompensa"
-            value={reward.trim() || undefined}
-            expanded={open === 'recompensa'}
-            onPress={() => toggle('recompensa')}>
-            <SheetInput
-              value={reward}
-              onChangeText={setReward}
-              placeholder="Ex.: café, um episódio, 10 min de pausa"
-              placeholderTextColor={colors.ink3}
-              accessibilityLabel="Recompensa ao concluir"
-              autoFocus
-              style={[form.input, styles.innerInput]}
-            />
           </OptionRow>
 
           <OptionRow

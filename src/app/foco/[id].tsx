@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Background } from '@/components/background';
@@ -31,16 +31,10 @@ export default function FocoScreen() {
   const total = task.total;
   const left = total ? total - task.done : 0;
 
-  // Concluiu: lembra da recompensa (reforço positivo) e fecha o foco.
-  const finished = () => {
-    if (task.reward) Alert.alert('Feito!', `Agora é a sua recompensa: ${task.reward}`);
-    close();
-  };
-
   const step = () => {
     dispatch({ type: 'step', id: task.id });
     // Sem contagem, ou era a última atividade: tarefa termina e o foco fecha.
-    if (!total || task.done + 1 >= total) finished();
+    if (!total || task.done + 1 >= total) close();
   };
 
   return (
@@ -124,17 +118,6 @@ export default function FocoScreen() {
           </Glass>
         ) : null}
 
-        {task.reward ? (
-          <Glass style={[styles.extra, styles.reward]}>
-            <Icon name="gift" size={16} color={colors.accent} />
-            <Text size={14} style={styles.flexText}>
-              <Text weight="bold" size={14}>
-                Depois disso:{' '}
-              </Text>
-              {task.reward}
-            </Text>
-          </Glass>
-        ) : null}
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
@@ -153,7 +136,7 @@ export default function FocoScreen() {
             label="Finalizar"
             onPress={() => {
               dispatch({ type: 'finish', id: task.id });
-              finished();
+              close();
             }}
           />
         </View>
@@ -198,8 +181,6 @@ const styles = StyleSheet.create({
   meta: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   extra: { marginTop: 10, borderRadius: 20, padding: 16, gap: 8 },
   extraHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  reward: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
-  flexText: { flex: 1 },
   footer: { paddingHorizontal: 20, gap: 8 },
   primary: { height: 48, borderRadius: 24 },
   secondaryRow: { flexDirection: 'row', gap: 8 },

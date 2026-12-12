@@ -24,7 +24,6 @@ const ICONS = {
   house: ['sparkles', 'cottage'],
   bell: ['bell', 'notifications'],
   note: ['note.text', 'sticky_note_2'],
-  gift: ['gift', 'redeem'],
   hourglass: ['hourglass', 'hourglass_empty'],
   chevron: ['chevron.right', 'chevron_right'],
 } as const;
