@@ -12,19 +12,21 @@ type Props = {
   value: number;
   onCancel: () => void;
   onConfirm: (minutes: number) => void;
+  // Presente só quando já existe horário: mostra "Remover horário".
+  onClear?: () => void;
 };
 
 // Seletor de horário em modal: a roda só aparece quando o usuário pede, e nada muda até "Definir".
-export function TimePickerModal({ visible, value, onCancel, onConfirm }: Props) {
+export function TimePickerModal({ visible, value, onCancel, onConfirm, onClear }: Props) {
   return (
     <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onCancel}>
       {/* Remonta a cada abertura pra o rascunho começar do valor atual. */}
-      {visible ? <Content value={value} onCancel={onCancel} onConfirm={onConfirm} /> : null}
+      {visible ? <Content value={value} onCancel={onCancel} onConfirm={onConfirm} onClear={onClear} /> : null}
     </Modal>
   );
 }
 
-function Content({ value, onCancel, onConfirm }: Omit<Props, 'visible'>) {
+function Content({ value, onCancel, onConfirm, onClear }: Omit<Props, 'visible'>) {
   const [draft, setDraft] = useState(value);
 
   return (
@@ -47,6 +49,13 @@ function Content({ value, onCancel, onConfirm }: Omit<Props, 'visible'>) {
             </Text>
           </Tap>
         </View>
+        {onClear ? (
+          <Tap accessibilityRole="button" onPress={onClear} hitSlop={8} style={styles.clear}>
+            <Text weight="semibold" size={14} color={colors.ink2}>
+              Remover horário
+            </Text>
+          </Tap>
+        ) : null}
       </Glass>
     </View>
   );
@@ -60,4 +69,5 @@ const styles = StyleSheet.create({
   button: { flex: 1, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   cancel: { backgroundColor: colors.chip },
   confirm: { backgroundColor: colors.accent },
+  clear: { alignSelf: 'center', paddingVertical: 4, paddingHorizontal: 12, borderRadius: 12 },
 });

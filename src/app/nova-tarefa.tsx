@@ -39,10 +39,11 @@ export default function NovaTarefaScreen() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [reminder, setReminder] = useState<number>();
   const [estimate, setEstimate] = useState<number>();
-  const [hasReward, setHasReward] = useState(false);
   const [reward, setReward] = useState('');
-  const [hasNotes, setHasNotes] = useState(false);
   const [notes, setNotes] = useState('');
+  // Uma opção aberta por vez, como num acordeão.
+  const [open, setOpen] = useState<'lembrete' | 'estimativa' | 'recompensa' | 'notas'>();
+  const toggle = (key: NonNullable<typeof open>) => setOpen((cur) => (cur === key ? undefined : key));
 
   const canSave = title.trim().length > 0;
 
@@ -58,8 +59,8 @@ export default function NovaTarefaScreen() {
         time: hasTime ? fmt(minutes) : undefined,
         reminder: hasTime ? reminder : undefined,
         estimate,
-        reward: hasReward ? reward.trim() || undefined : undefined,
-        notes: hasNotes ? notes.trim() || undefined : undefined,
+        reward: reward.trim() || undefined,
+        notes: notes.trim() || undefined,
       },
     });
     router.back();
@@ -119,15 +120,7 @@ export default function NovaTarefaScreen() {
         </Field>
 
         <View style={styles.options}>
-          <OptionRow
-            icon="clock"
-            title="Horário"
-            value={fmt(minutes)}
-            on={hasTime}
-            // Ligar abre o seletor; o horário só vale depois de "Definir".
-            onToggle={(on) => (on ? setPickerOpen(true) : setHasTime(false))}
-            onPressValue={() => setPickerOpen(true)}
-          />
+          <OptionRow icon="clock" title="Horário" value={hasTime ? fmt(minutes) : undefined} onPress={() => setPickerOpen(true)} />
 
           {/* Lembrete só existe em relação a um horário. */}
           {hasTime ? (
@@ -135,11 +128,17 @@ export default function NovaTarefaScreen() {
               icon="bell"
               title="Lembrete antes"
               value={REMINDERS.find((r) => r.value === reminder)?.label}
-              on={reminder !== undefined}
-              onToggle={(on) => setReminder(on ? 15 : undefined)}>
+              expanded={open === 'lembrete'}
+              onPress={() => toggle('lembrete')}>
               <View style={form.chips}>
                 {REMINDERS.map((r) => (
-                  <Chip key={r.value} label={r.label} selected={r.value === reminder} onPress={() => setReminder(r.value)} />
+                  <Chip
+                    key={r.value}
+                    label={r.label}
+                    selected={r.value === reminder}
+                    // Tocar no já escolhido desmarca.
+                    onPress={() => setReminder(r.value === reminder ? undefined : r.value)}
+                  />
                 ))}
               </View>
             </OptionRow>
@@ -149,16 +148,26 @@ export default function NovaTarefaScreen() {
             icon="hourglass"
             title="Tempo estimado"
             value={estimate ? `~${estimate} min` : undefined}
-            on={estimate !== undefined}
-            onToggle={(on) => setEstimate(on ? 30 : undefined)}>
+            expanded={open === 'estimativa'}
+            onPress={() => toggle('estimativa')}>
             <View style={form.chips}>
               {ESTIMATES.map((m) => (
-                <Chip key={m} label={`${m} min`} selected={m === estimate} onPress={() => setEstimate(m)} />
+                <Chip
+                  key={m}
+                  label={`${m} min`}
+                  selected={m === estimate}
+                  onPress={() => setEstimate(m === estimate ? undefined : m)}
+                />
               ))}
             </View>
           </OptionRow>
 
-          <OptionRow icon="gift" title="Recompensa" value={reward.trim() || undefined} on={hasReward} onToggle={setHasReward}>
+          <OptionRow
+            icon="gift"
+            title="Recompensa"
+            value={reward.trim() || undefined}
+            expanded={open === 'recompensa'}
+            onPress={() => toggle('recompensa')}>
             <SheetInput
               value={reward}
               onChangeText={setReward}
@@ -170,7 +179,12 @@ export default function NovaTarefaScreen() {
             />
           </OptionRow>
 
-          <OptionRow icon="note" title="Notas" value={notes.trim() ? 'Com notas' : undefined} on={hasNotes} onToggle={setHasNotes}>
+          <OptionRow
+            icon="note"
+            title="Notas"
+            value={notes.trim() ? 'Com notas' : undefined}
+            expanded={open === 'notas'}
+            onPress={() => toggle('notas')}>
             <SheetInput
               value={notes}
               onChangeText={setNotes}
@@ -193,6 +207,15 @@ export default function NovaTarefaScreen() {
             setHasTime(true);
             setPickerOpen(false);
           }}
+          onClear={
+            hasTime
+              ? () => {
+                  setHasTime(false);
+                  setReminder(undefined);
+                  setPickerOpen(false);
+                }
+              : undefined
+          }
         />
       </SheetScroll>
 

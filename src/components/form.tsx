@@ -6,7 +6,6 @@ import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-
 import { Icon, type IconName } from '@/components/icon';
 import { Tap } from '@/components/tap';
 import { Text } from '@/components/text';
-import { Toggle } from '@/components/ui';
 import { colors, fonts } from '@/theme';
 
 // Peças compartilhadas pelos formulários em sheet (nova tarefa / nova rotina).
@@ -92,52 +91,51 @@ export function SheetFooter({ children }: { children: ReactNode }) {
   return <View style={[form.footer, { paddingBottom: base + overflow + 8 }]}>{children}</View>;
 }
 
-// Campo opcional: linha com toggle; ligado, mostra o valor à direita e abre o ajuste embaixo.
+// Campo opcional: a linha inteira é o botão. Abre o ajuste (inline via `children` ou um modal,
+// a cargo de quem usa). À direita: o valor em pílula quando definido, senão uma seta.
 export function OptionRow({
   icon,
   title,
   value,
-  on,
-  onToggle,
-  onPressValue,
+  expanded,
+  onPress,
   children,
 }: {
   icon: IconName;
   title: string;
   value?: string;
-  on: boolean;
-  onToggle: (v: boolean) => void;
-  // Tocar na pílula do valor (ex.: reabrir o seletor de horário).
-  onPressValue?: () => void;
+  expanded?: boolean;
+  onPress: () => void;
   children?: ReactNode;
 }) {
   return (
     <View style={[form.card, form.option]}>
-      <View style={form.optionRow}>
+      <Tap
+        accessibilityRole="button"
+        accessibilityLabel={value ? `${title}: ${value}` : title}
+        accessibilityState={{ expanded: !!expanded }}
+        onPress={() => {
+          Keyboard.dismiss();
+          onPress();
+        }}
+        style={form.optionRow}>
         <Icon name={icon} size={18} />
         <Text weight="bold" size={14} style={form.flex}>
           {title}
         </Text>
-        {/* Ligado, o valor vira pílula (como no Calendário da Apple); desligado, só a dica. */}
-        {on && value ? (
-          <Tap
-            accessibilityRole="button"
-            accessibilityLabel={`${title}: ${value}`}
-            disabled={!onPressValue}
-            onPress={onPressValue}
-            style={form.valuePill}>
+        {value ? (
+          <View style={form.valuePill}>
             <Text weight="semibold" size={13} numberOfLines={1}>
               {value}
             </Text>
-          </Tap>
+          </View>
         ) : (
-          <Text size={13} color={colors.ink2}>
-            Opcional
-          </Text>
+          <View style={expanded && form.chevronOpen}>
+            <Icon name="chevron" size={14} color={colors.ink3} />
+          </View>
         )}
-        <Toggle value={on} label={title} onChange={onToggle} />
-      </View>
-      {on ? children : null}
+      </Tap>
+      {expanded ? <View style={form.optionBody}>{children}</View> : null}
     </View>
   );
 }
@@ -239,8 +237,11 @@ export const form = StyleSheet.create({
   },
   stepDisabled: { opacity: 0.4 },
   field: { marginTop: 18, gap: 8 },
-  option: { flexDirection: 'column', alignItems: 'stretch', paddingRight: 12, paddingVertical: 12, gap: 10 },
-  optionRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  // Sem padding no card: quem tem é a linha tocável, assim o toque pega o card inteiro.
+  option: { flexDirection: 'column', alignItems: 'stretch', paddingLeft: 0, paddingRight: 0, overflow: 'hidden' },
+  optionRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 14 },
+  optionBody: { paddingHorizontal: 14, paddingBottom: 14 },
+  chevronOpen: { transform: [{ rotate: '90deg' }] },
   valuePill: { maxWidth: 130, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, backgroundColor: colors.chip },
   textArea: { height: 88, paddingTop: 12, textAlignVertical: 'top' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
