@@ -71,10 +71,10 @@ Referência: canvas "Um por Vez — telas básicas" no Claude Design (versão pr
 | Botão **Começar foco** | Marca como atual e abre o Modo foco | ✅ | — |
 | Botão **Depois** | Joga a tarefa pro fim da fila e promove a próxima | ✅ | `POST /tasks/{id}/defer` (ordem persistida). |
 | Estado vazio ("Nada pendente agora") | Aparece quando não há pendentes | ✅ | — |
-| "Depois disso" (até 3 tarefas) | Lista as próximas pendentes | ✅ | — |
+| "Depois disso" | Até 3 próximas pendentes + **todas as feitas de hoje no fim**, com check e riscadas | ✅ | Vem de `GET /today`. |
 | **Ver tudo** | Abre a aba Tarefas | ✅ | — |
 | Checkbox de cada linha | Conclui/desfaz | ✅ | `PATCH /tasks/{id}` `{ completed }`. |
-| Tocar na linha | Torna a tarefa a atual (sobe pro card AGORA) | ✅ | — |
+| Tocar na linha | Torna a tarefa a atual (sobe pro card AGORA); feita não reage | ✅ | `PUT /me/current-task`. |
 | **Segurar** a linha ou o card AGORA | Modal: Marcar como feita/pendente, **Excluir**, Cancelar | ✅ | `PATCH /tasks/{id}` · `DELETE /tasks/{id}`. |
 
 ### 2.2 Modo foco (`foco/[id].tsx`)
@@ -106,6 +106,7 @@ Referência: canvas "Um por Vez — telas básicas" no Claude Design (versão pr
 | Tocar numa linha pendente | Abre o Modo foco dela | ✅ | — |
 | **Segurar** uma linha | Mesmo modal de ações rápidas (feita/pendente, excluir) | ✅ | `PATCH` / `DELETE /tasks/{id}`. |
 | Checkbox | Conclui/desfaz | ✅ | `PATCH /tasks/{id}`. |
+| Ordem das feitas | Feitas descem pro fim de cada seção, o resto mantém a ordem | ✅ | Servidor pode já devolver ordenado. |
 | Origem "Google Agenda" na meta | Dado de exemplo | ⏳ | Sync real (seção 4). |
 | Marca d'água com dia da semana | Visual | ✅ | — |
 
@@ -154,7 +155,7 @@ Referência: canvas "Um por Vez — telas básicas" no Claude Design (versão pr
 | Card "feitas hoje" | Conta concluídas/total de hoje | ✅ | — |
 | Card "rotinas ativas" | Conta rotinas ligadas | ✅ | — |
 | **Google Agenda** | Mostra alerta "chega com a API" | ⏳ | OAuth + sync (seção 4). |
-| **Limpar concluídas** | Confirma e remove concluídas | ✅ | `DELETE /tasks?completed=true`. |
+| **Limpar concluídas** | Confirma e remove concluídas | 🟡 | `POST /tasks/clear-completed`. Conflita com feitas como histórico — ver P2 no mapeamento. |
 | **Restaurar exemplo** | Confirma e volta aos dados de exemplo | ✅ | Remover quando houver API (ou virar "apagar meus dados"). |
 
 ### 2.8 Tab bar + FAB (`(tabs)/_layout.tsx`)
@@ -165,16 +166,22 @@ Referência: canvas "Um por Vez — telas básicas" no Claude Design (versão pr
 | Swipe lateral na tela | Troca pra aba vizinha; bolha acompanha o dedo | ✅ |
 | **+** (FAB) | Abre Nova tarefa | ✅ |
 
-### 2.9 Animações de lista
+### 2.9 Animações
 
-Linhas de tarefa, cards de rotina e cabeçalhos usam `LinearTransition` (220 ms): quando a ordem
-muda (Depois, concluir, nova tarefa) os itens deslizam até o lugar novo. O card **AGORA** troca o
+Linhas de tarefa, cards de rotina e cabeçalhos usam `LinearTransition` com mola amortecida: quando a
+ordem muda (Depois, concluir, nova tarefa) os itens deslizam até o lugar novo. Entrada desce e cresce
+com a mesma mola; saída encolhe e afunda rápido. Check do checkbox "estala" ao marcar. Modais
+(ações rápidas, horário, notas) entram subindo e crescendo; card do modal é sólido (`Glass solid`:
+vidro com tint no iOS 26, branco opaco + `elevation` no Android). O card **AGORA** troca o
 conteúdo com entrada deslizando. **Sem fade de opacidade** de propósito: o Liquid Glass do iOS 26
 não desenha sob ancestral com alpha < 1 e não se recupera.
 
 ---
 
 ## 3. API (`um-por-vez-api`, .NET 10)
+
+> Mapeamento completo (regras de negócio, modelo em C#, contratos, validação, jobs, pendências e
+> fases) em **`um-por-vez-api/docs/MAPEAMENTO.md`**. Abaixo, o resumo.
 
 ### Modelo
 
@@ -189,13 +196,15 @@ Day      { date (YYYY-MM-DD, fuso do usuário), done, total }   // derivado das 
 
 | Método | Rota | Usado por |
 |---|---|---|
-| GET | `/me` | Hoje, Eu |
-| GET | `/tasks?from&to&area` | Hoje, Tarefas |
+| GET | `/me` | Eu |
+| GET | `/today` | Hoje (tela inteira numa chamada: tarefas, "agora", contagens) |
+| PUT | `/me/current-task` | Tocar na linha (escolhe o "agora") |
+| GET | `/tasks?view=today\|upcoming&area` | Tarefas |
 | POST | `/tasks` | Nova tarefa |
 | PATCH | `/tasks/{id}` | Checkbox, edição, ações rápidas |
 | DELETE | `/tasks/{id}` | Ações rápidas → Excluir |
 | POST | `/tasks/{id}/step` · `/finish` · `/defer` | Modo foco, Hoje |
-| DELETE | `/tasks?completed=true` | Eu → Limpar concluídas |
+| POST | `/tasks/clear-completed` | Eu → Limpar concluídas (vira arquivar, ver P2 no mapeamento) |
 | GET/POST/PATCH | `/routines`, `/routines/{id}` | Rotinas, Nova rotina |
 | GET | `/days?from&to` | Faixa da semana: `{ date, done, total }` por dia |
 | GET | `/days/{date}` | Resumo de um dia (tarefas daquele dia, passado ou futuro) |
@@ -253,10 +262,10 @@ Day      { date (YYYY-MM-DD, fuso do usuário), done, total }   // derivado das 
 
 Rodar em **iOS (simulador iOS 26)** e **Android (emulador Pixel 7)** após cada mudança visual:
 
-- [ ] Hoje: avatar → Eu; Começar foco; Depois; Ver tudo; checkbox; tocar linha.
+- [ ] Hoje: Começar foco; Depois; Ver tudo; checkbox; tocar linha; segurar linha/AGORA (feita, pendente, excluir, cancelar, voltar do Android); dias da semana + Voltar pra hoje; feitas no fim.
 - [ ] Foco: X; Concluí uma até concluir; Depois; Finalizar; botão voltar do Android.
-- [ ] Tarefas: calendário (Hoje ↔ Próximas); 4 filtros; checkbox; tocar linha abre foco.
-- [ ] Nova tarefa: X; arrastar pra fechar; − e + de atividades (limites 0 e 20); chips; horário on/off e −/+; Adicionar desabilitado sem título; teclado não cobre o botão.
+- [ ] Tarefas: calendário (Hoje ↔ Próximas); 4 filtros; checkbox; tocar linha abre foco; segurar linha; feitas no fim.
+- [ ] Nova tarefa: X; arrastar pra fechar; − e + de atividades (limites 0 e 20); chips; Horário (Definir/Cancelar/Remover); Lembrete só com horário; Tempo estimado; Notas (Salvar/Apagar); Adicionar desabilitado sem título; teclado não cobre o botão.
 - [ ] Rotinas: expandir; toggle; Nova rotina.
 - [ ] Nova rotina: adicionar/remover item; Criar rotina desabilitado sem nome/itens.
 - [ ] Eu: Google Agenda (alerta); Limpar concluídas (confirmar/cancelar); Restaurar exemplo.
