@@ -115,10 +115,10 @@ Referência: canvas "Um por Vez — telas básicas" no Claude Design (versão pr
 | Chips **Área** | Estudo / Trabalho / Pessoal | ✅ | — |
 | Chips **Quando?** | Hoje / Amanhã / Essa semana / Algum dia | 🟡 | Hoje é rótulo; com API vira `dueDate` calculada. "Amanhã" não migra sozinho pra "Hoje" no dia seguinte até lá. |
 | Chips **Rotina** | Não / Toda semana / Fins de semana (salva o tipo) | 🟡 | Recorrência real gerada no servidor (job diário). |
-| **Horário** (toggle + −/+ 15 min) | Define `HH:MM` | ✅ | — |
+| **Horário** | Toque abre modal com roda (nativa no iOS, recriada no Android); Definir / Cancelar / Remover | ✅ | — |
 | **Lembrete antes** (só com horário) | Na hora / 5 / 15 / 30 min / 1 h — **salva, mas ainda não notifica** | 🟡 | Notificação local agendada (`expo-notifications`, seção 5). |
 | **Tempo estimado** | 15–90 min, só estimativa (sem timer); aparece na meta da tarefa e no foco | ✅ | — |
-| **Notas** | Texto livre multilinha; aparece no Modo foco | ✅ | — |
+| **Notas** | Abre um modal de texto (Salvar / Cancelar / Apagar notas); aparece no Modo foco | ✅ | — |
 | **Adicionar** | Cria e fecha (desabilitado sem título) | ✅ | `POST /tasks`. |
 
 ### 2.5 Rotinas (`(tabs)/rotinas.tsx`)

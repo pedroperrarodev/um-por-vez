@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Keyboard, Platform, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance, type TextInputProps } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Keyboard, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/icon';
@@ -33,20 +33,11 @@ export function useKeyboardHeight() {
 
 // Conteúdo rolável da sheet. Arrastar fecha o teclado (comportamento nativo) e, com ele aberto,
 // sobra espaço no fim pra alcançar os últimos campos — antes o "Horário" voltava pra trás do botão.
-const RevealContext = createContext<() => void>(() => {});
-
 export function SheetScroll({ children }: { children: ReactNode }) {
-  const ref = useRef<ScrollViewInstance>(null);
   const keyboard = useKeyboardHeight();
-  // Campo de texto no fim do formulário ganhou foco: rola até ele depois que o teclado sobe.
-  const reveal = useCallback(() => {
-    setTimeout(() => ref.current?.scrollToEnd({ animated: true }), 300);
-  }, []);
 
   return (
-    <RevealContext value={reveal}>
     <ScrollView
-      ref={ref}
       keyboardShouldPersistTaps="handled"
       // NOTE: no formSheet do iOS o arrasto vertical é disputado com a própria sheet, então o
       // dismiss por arrasto nem sempre dispara; por isso os controles também fecham o teclado.
@@ -58,21 +49,6 @@ export function SheetScroll({ children }: { children: ReactNode }) {
       showsVerticalScrollIndicator={false}>
       {children}
     </ScrollView>
-    </RevealContext>
-  );
-}
-
-// TextInput de dentro da sheet que se mantém visível acima do teclado ao receber foco.
-export function SheetInput({ onFocus, ...props }: TextInputProps) {
-  const reveal = use(RevealContext);
-  return (
-    <TextInput
-      {...props}
-      onFocus={(e) => {
-        reveal();
-        onFocus?.(e);
-      }}
-    />
   );
 }
 
@@ -243,7 +219,6 @@ export const form = StyleSheet.create({
   optionBody: { paddingHorizontal: 14, paddingBottom: 14 },
   chevronOpen: { transform: [{ rotate: '90deg' }] },
   valuePill: { maxWidth: 130, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, backgroundColor: colors.chip },
-  textArea: { height: 88, paddingTop: 12, textAlignVertical: 'top' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   footer: { paddingHorizontal: 20, paddingTop: 8, backgroundColor: colors.sheet },
   cta: { height: 48, borderRadius: 24 },

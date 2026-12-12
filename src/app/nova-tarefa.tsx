@@ -2,9 +2,10 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
-import { Field, form, OptionRow, SheetFooter, SheetHeader, SheetInput, SheetScroll, StepButton } from '@/components/form';
+import { Field, form, OptionRow, SheetFooter, SheetHeader, SheetScroll, StepButton } from '@/components/form';
 import { Icon } from '@/components/icon';
 import { Text } from '@/components/text';
+import { NotesModal } from '@/components/notes-modal';
 import { TimePickerModal } from '@/components/time-picker-modal';
 import { Chip, PrimaryButton } from '@/components/ui';
 import { AREA_LABEL, RECURRENCE_LABEL, useStore, WHEN_LABEL, type Area, type Recurrence, type When } from '@/store';
@@ -37,11 +38,12 @@ export default function NovaTarefaScreen() {
   const [hasTime, setHasTime] = useState(false);
   const [minutes, setMinutes] = useState(nextHour() * 60);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
   const [reminder, setReminder] = useState<number>();
   const [estimate, setEstimate] = useState<number>();
   const [notes, setNotes] = useState('');
   // Uma opção aberta por vez, como num acordeão.
-  const [open, setOpen] = useState<'lembrete' | 'estimativa' | 'notas'>();
+  const [open, setOpen] = useState<'lembrete' | 'estimativa'>();
   const toggle = (key: NonNullable<typeof open>) => setOpen((cur) => (cur === key ? undefined : key));
 
   const canSave = title.trim().length > 0;
@@ -58,7 +60,7 @@ export default function NovaTarefaScreen() {
         time: hasTime ? fmt(minutes) : undefined,
         reminder: hasTime ? reminder : undefined,
         estimate,
-        notes: notes.trim() || undefined,
+        notes: notes || undefined,
       },
     });
     router.back();
@@ -163,20 +165,9 @@ export default function NovaTarefaScreen() {
           <OptionRow
             icon="note"
             title="Notas"
-            value={notes.trim() ? 'Com notas' : undefined}
-            expanded={open === 'notas'}
-            onPress={() => toggle('notas')}>
-            <SheetInput
-              value={notes}
-              onChangeText={setNotes}
-              placeholder="Onde parou, links, o que precisa…"
-              placeholderTextColor={colors.ink3}
-              accessibilityLabel="Notas da tarefa"
-              autoFocus
-              multiline
-              style={[form.input, form.textArea, styles.innerInput]}
-            />
-          </OptionRow>
+            value={notes ? 'Com notas' : undefined}
+            onPress={() => setNotesOpen(true)}
+          />
         </View>
         {/* Dentro do scroll: a raiz do formSheet só aceita 2 views (scroll + rodapé). */}
         <TimePickerModal
@@ -198,6 +189,23 @@ export default function NovaTarefaScreen() {
               : undefined
           }
         />
+        <NotesModal
+          visible={notesOpen}
+          value={notes}
+          onCancel={() => setNotesOpen(false)}
+          onConfirm={(text) => {
+            setNotes(text);
+            setNotesOpen(false);
+          }}
+          onClear={
+            notes
+              ? () => {
+                  setNotes('');
+                  setNotesOpen(false);
+                }
+              : undefined
+          }
+        />
       </SheetScroll>
 
       <SheetFooter>
@@ -210,5 +218,4 @@ export default function NovaTarefaScreen() {
 const styles = StyleSheet.create({
   stepValue: { width: 26, textAlign: 'center', fontVariant: ['tabular-nums'] },
   options: { marginTop: 10 },
-  innerInput: { marginTop: 0 },
 });
