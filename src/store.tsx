@@ -82,6 +82,7 @@ export type NewRoutine = Pick<Routine, 'name' | 'schedule' | 'items'>;
 type Action =
   | { type: 'add-task'; task: NewTask }
   | { type: 'toggle-task'; id: string }
+  | { type: 'delete-task'; id: string }
   | { type: 'step'; id: string }
   | { type: 'finish'; id: string }
   | { type: 'defer'; id: string }
@@ -141,6 +142,12 @@ function reducer(state: State, action: Action): State {
           completed: !t.completed,
           done: !t.completed && t.total ? t.total : t.done,
         })),
+      };
+    case 'delete-task':
+      return {
+        ...state,
+        tasks: state.tasks.filter((t) => t.id !== action.id),
+        currentId: state.currentId === action.id ? undefined : state.currentId,
       };
     case 'step':
       return {

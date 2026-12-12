@@ -26,6 +26,7 @@ const ICONS = {
   note: ['note.text', 'sticky_note_2'],
   hourglass: ['hourglass', 'hourglass_empty'],
   chevron: ['chevron.right', 'chevron_right'],
+  trash: ['trash', 'delete'],
 } as const;
 
 export type IconName = keyof typeof ICONS;

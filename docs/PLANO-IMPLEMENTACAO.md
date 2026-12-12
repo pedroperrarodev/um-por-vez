@@ -75,6 +75,7 @@ Referência: canvas "Um por Vez — telas básicas" no Claude Design (versão pr
 | **Ver tudo** | Abre a aba Tarefas | ✅ | — |
 | Checkbox de cada linha | Conclui/desfaz | ✅ | `PATCH /tasks/{id}` `{ completed }`. |
 | Tocar na linha | Torna a tarefa a atual (sobe pro card AGORA) | ✅ | — |
+| **Segurar** a linha ou o card AGORA | Modal: Marcar como feita/pendente, **Excluir**, Cancelar | ✅ | `PATCH /tasks/{id}` · `DELETE /tasks/{id}`. |
 
 ### 2.2 Modo foco (`foco/[id].tsx`)
 
@@ -103,6 +104,7 @@ Referência: canvas "Um por Vez — telas básicas" no Claude Design (versão pr
 | Seção **Quando der** (sem horário) | ✅ | ✅ | — |
 | Linha **AGORA** (borda escura) | Abre o Modo foco | ✅ | — |
 | Tocar numa linha pendente | Abre o Modo foco dela | ✅ | — |
+| **Segurar** uma linha | Mesmo modal de ações rápidas (feita/pendente, excluir) | ✅ | `PATCH` / `DELETE /tasks/{id}`. |
 | Checkbox | Conclui/desfaz | ✅ | `PATCH /tasks/{id}`. |
 | Origem "Google Agenda" na meta | Dado de exemplo | ⏳ | Sync real (seção 4). |
 | Marca d'água com dia da semana | Visual | ✅ | — |
@@ -190,7 +192,8 @@ Day      { date (YYYY-MM-DD, fuso do usuário), done, total }   // derivado das 
 | GET | `/me` | Hoje, Eu |
 | GET | `/tasks?from&to&area` | Hoje, Tarefas |
 | POST | `/tasks` | Nova tarefa |
-| PATCH | `/tasks/{id}` | Checkbox, edição |
+| PATCH | `/tasks/{id}` | Checkbox, edição, ações rápidas |
+| DELETE | `/tasks/{id}` | Ações rápidas → Excluir |
 | POST | `/tasks/{id}/step` · `/finish` · `/defer` | Modo foco, Hoje |
 | DELETE | `/tasks?completed=true` | Eu → Limpar concluídas |
 | GET/POST/PATCH | `/routines`, `/routines/{id}` | Rotinas, Nova rotina |

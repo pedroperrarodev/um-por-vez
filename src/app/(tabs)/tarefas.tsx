@@ -7,6 +7,7 @@ import { Glass } from '@/components/glass';
 import { Icon } from '@/components/icon';
 import { Tap } from '@/components/tap';
 import { Text } from '@/components/text';
+import { useTaskActions } from '@/components/task-actions';
 import { AnimatedItem, listLayout, SectionHeader, TabScreen, TaskRow } from '@/components/ui';
 import { longDate, shortWeekday } from '@/date';
 import { currentTask, useStore, WHEN_LABEL, type Area, type Task, type When } from '@/store';
@@ -23,6 +24,7 @@ const LATER: When[] = ['amanha', 'semana', 'algum-dia'];
 
 export default function TarefasScreen() {
   const { state, dispatch } = useStore();
+  const actions = useTaskActions();
   const [filter, setFilter] = useState<Area | 'todas'>('todas');
   const [upcoming, setUpcoming] = useState(false);
   const now = new Date();
@@ -45,6 +47,7 @@ export default function TarefasScreen() {
         highlight={!upcoming && t.id === current?.id}
         onToggle={() => dispatch({ type: 'toggle-task', id: t.id })}
         onPress={t.completed ? undefined : () => open(t)}
+        onLongPress={() => actions.open(t)}
       />
     </AnimatedItem>
   );
@@ -134,6 +137,7 @@ export default function TarefasScreen() {
           {untimed.length ? untimed.map(row) : header('quando-der-vazio', <Empty />)}
         </>
       )}
+      {actions.modal}
     </TabScreen>
   );
 }

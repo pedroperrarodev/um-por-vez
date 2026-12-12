@@ -119,11 +119,14 @@ export function TaskRow({
   task,
   onToggle,
   onPress,
+  onLongPress,
   highlight,
 }: {
   task: Task;
   onToggle?: () => void;
   onPress?: () => void;
+  // Segurar o dedo: ações rápidas (concluir/excluir).
+  onLongPress?: () => void;
   highlight?: boolean;
 }) {
   const muted = task.completed;
@@ -160,14 +163,28 @@ export function TaskRow({
 
   if (highlight) {
     return (
-      <Tap onPress={onPress} accessibilityRole="button" accessibilityLabel={`Focar em ${task.title}`} style={[styles.row, styles.rowHighlight]}>
+      <Tap
+        onPress={onPress}
+        onLongPress={onLongPress}
+        delayLongPress={350}
+        accessibilityRole="button"
+        accessibilityLabel={`Focar em ${task.title}`}
+        accessibilityHint={onLongPress ? 'Segure para mais ações' : undefined}
+        style={[styles.row, styles.rowHighlight]}>
         {content}
       </Tap>
     );
   }
   return (
     <Glass style={[styles.row, muted && styles.rowMuted]}>
-      <Tap onPress={onPress} disabled={!onPress} accessibilityRole="button" style={styles.rowTap}>
+      <Tap
+        onPress={onPress}
+        onLongPress={onLongPress}
+        delayLongPress={350}
+        disabled={!onPress && !onLongPress}
+        accessibilityRole="button"
+        accessibilityHint={onLongPress ? 'Segure para mais ações' : undefined}
+        style={styles.rowTap}>
         {content}
       </Tap>
     </Glass>

@@ -7,6 +7,7 @@ import { Glass } from '@/components/glass';
 import { Icon } from '@/components/icon';
 import { Tap } from '@/components/tap';
 import { Text } from '@/components/text';
+import { useTaskActions } from '@/components/task-actions';
 import { AnimatedItem, AREA_ICON, listLayout, PrimaryButton, TabScreen, TaskRow } from '@/components/ui';
 import { addDays, dayKey, greeting, longDate, shortWeekday, weekOf } from '@/date';
 import { AREA_LABEL, currentTask, useStore, type Task } from '@/store';
@@ -14,6 +15,7 @@ import { colors } from '@/theme';
 
 export default function HojeScreen() {
   const { state, dispatch } = useStore();
+  const actions = useTaskActions();
   const now = new Date();
   const today = state.tasks.filter((t) => t.when === 'hoje');
   const pending = today.filter((t) => !t.completed);
@@ -100,7 +102,9 @@ export default function HojeScreen() {
       <>
       {current ? (
         <Animated.View layout={listLayout}>
-        <Glass strong style={styles.hero}>
+        {/* Segurar o card do "agora" abre as mesmas ações rápidas das linhas. */}
+        <Tap onLongPress={() => actions.open(current)} delayLongPress={350} accessibilityHint="Segure para mais ações" style={styles.heroTap}>
+        <Glass strong style={styles.heroInner}>
           {/* key por tarefa: quando o "agora" muda, o conteúdo novo entra deslizando. */}
           <AnimatedItem key={current.id}>
           <View style={styles.heroContent}>
@@ -164,6 +168,7 @@ export default function HojeScreen() {
           </View>
           </AnimatedItem>
         </Glass>
+        </Tap>
         </Animated.View>
       ) : (
         <Glass strong style={styles.hero}>
@@ -196,6 +201,7 @@ export default function HojeScreen() {
                 task={t}
                 onToggle={() => dispatch({ type: 'toggle-task', id: t.id })}
                 onPress={() => dispatch({ type: 'focus', id: t.id })}
+                onLongPress={() => actions.open(t)}
               />
             </AnimatedItem>
           ))}
@@ -203,6 +209,7 @@ export default function HojeScreen() {
       ) : null}
       </>
       )}
+      {actions.modal}
     </TabScreen>
   );
 }
@@ -302,6 +309,8 @@ const styles = StyleSheet.create({
   dayDot: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.chip, alignItems: 'center', justifyContent: 'center' },
   dayPast: { backgroundColor: colors.accentSoft },
   dayDotToday: { backgroundColor: colors.accent },
+  heroTap: { marginTop: 18, borderRadius: 26 },
+  heroInner: { borderRadius: 26, padding: 18 },
   hero: { marginTop: 18, borderRadius: 26, padding: 18 },
   heroContent: { gap: 10 },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
