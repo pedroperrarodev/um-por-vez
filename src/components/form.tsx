@@ -1,0 +1,140 @@
+import { router } from 'expo-router';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Keyboard, Platform, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Icon } from '@/components/icon';
+import { Tap } from '@/components/tap';
+import { Text } from '@/components/text';
+import { colors, fonts } from '@/theme';
+
+// Peças compartilhadas pelos formulários em sheet (nova tarefa / nova rotina).
+
+export const SHEET_DETENT = 0.9;
+
+// Altura do teclado aberto. Usado no lugar do KeyboardAvoidingView: dentro do formSheet o KAV
+// mede a própria posição relativa à sheet (não à tela) e erra o deslocamento. Como a sheet
+// encosta no fundo da tela, subir o rodapé exatamente a altura do teclado é o correto.
+export function useKeyboardHeight() {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    // iOS tem eventos "will" (anima junto); Android só "did".
+    const show = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hide = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const subs = [
+      Keyboard.addListener(show, (e) => setHeight(e.endCoordinates.height)),
+      Keyboard.addListener(hide, () => setHeight(0)),
+    ];
+    return () => subs.forEach((s) => s.remove());
+  }, []);
+  return height;
+}
+
+// Rodapé fixo da sheet (botão principal), sempre acima do teclado e da área segura.
+export function SheetFooter({ children }: { children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardHeight();
+  return <View style={[form.footer, { paddingBottom: keyboard ? keyboard + 8 : Math.max(insets.bottom, 16) + 8 }]}>{children}</View>;
+}
+
+export function SheetHeader({ title, labelId }: { title: string; labelId: string }) {
+  return (
+    <View style={form.header}>
+      <Text weight="extrabold" size={20} nativeID={labelId}>
+        {title}
+      </Text>
+      <Tap accessibilityRole="button" accessibilityLabel="Fechar" onPress={() => router.back()} style={form.close}>
+        <Icon name="close" size={16} />
+      </Tap>
+    </View>
+  );
+}
+
+export function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <View style={form.field} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      <Text weight="bold" size={13} color={colors.ink2}>
+        {label}
+      </Text>
+      <View style={form.chips}>{children}</View>
+    </View>
+  );
+}
+
+export function StepButton({
+  icon,
+  label,
+  onPress,
+  disabled,
+}: {
+  icon: 'plus' | 'minus';
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Tap
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      hitSlop={6}
+      onPress={onPress}
+      style={[form.stepButton, disabled && form.stepDisabled]}>
+      <Icon name={icon} size={14} />
+    </Tap>
+  );
+}
+
+export const form = StyleSheet.create({
+  flex: { flex: 1 },
+  content: { paddingHorizontal: 20, paddingTop: 28, paddingBottom: 24 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  close: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.chip,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  input: {
+    marginTop: 12,
+    height: 46,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(24,24,27,0.14)',
+    backgroundColor: colors.card,
+    paddingHorizontal: 14,
+    fontFamily: fonts.medium,
+    fontSize: 15,
+    color: colors.ink,
+  },
+  card: {
+    marginTop: 8,
+    minHeight: 52,
+    borderRadius: 14,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.line,
+    paddingLeft: 14,
+    paddingRight: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 2, padding: 3, borderRadius: 17, backgroundColor: colors.chip },
+  stepButton: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepDisabled: { opacity: 0.4 },
+  field: { marginTop: 18, gap: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  footer: { paddingHorizontal: 20, paddingTop: 8, backgroundColor: colors.sheet },
+  cta: { height: 48, borderRadius: 24 },
+});

@@ -1,0 +1,239 @@
+import type { ReactNode } from 'react';
+import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Background } from '@/components/background';
+import { Glass } from '@/components/glass';
+import { Icon, type IconName } from '@/components/icon';
+import { Tap } from '@/components/tap';
+import { Text } from '@/components/text';
+import { AREA_LABEL, RECURRENCE_LABEL, type Area, type Task } from '@/store';
+import { colors, TAB_BAR_HEIGHT } from '@/theme';
+
+export const AREA_ICON: Record<Area, IconName> = { estudo: 'book', trabalho: 'work', pessoal: 'personal' };
+
+export function TabScreen({
+  children,
+  watermark,
+  detail,
+}: {
+  children: ReactNode;
+  watermark?: string;
+  detail?: 'rings' | 'week';
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={styles.flex}>
+      <Background watermark={watermark} detail={detail} />
+      <ScrollView
+        contentContainerStyle={{
+          paddingTop: insets.top + 16,
+          paddingHorizontal: 20,
+          // Espaço pra tab bar flutuante não cobrir o último item.
+          paddingBottom: TAB_BAR_HEIGHT + Math.max(insets.bottom, 16) + 28,
+        }}
+        showsVerticalScrollIndicator={false}>
+        {children}
+      </ScrollView>
+    </View>
+  );
+}
+
+export function SectionHeader({ title, right }: { title: string; right?: ReactNode }) {
+  return (
+    <View style={styles.sectionHeader}>
+      <Text weight="extrabold" size={12} color={colors.ink2} style={styles.caps}>
+        {title.toUpperCase()}
+      </Text>
+      {right}
+    </View>
+  );
+}
+
+export function Checkbox({ checked, label, onPress }: { checked: boolean; label: string; onPress: () => void }) {
+  return (
+    <Tap
+      onPress={onPress}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked }}
+      accessibilityLabel={label}
+      hitSlop={4}
+      style={styles.checkHit}>
+      {checked ? (
+        <View style={[styles.check, styles.checkOn]}>
+          <Icon name="check" size={12} color={colors.onAccent} />
+        </View>
+      ) : (
+        <View style={styles.check} />
+      )}
+    </Tap>
+  );
+}
+
+export function taskMeta(t: Task) {
+  const parts: string[] = [AREA_LABEL[t.area]];
+  if (t.completed) parts.push('feita');
+  else if (t.total) parts.push(`${t.done} de ${t.total} atividades`);
+  if (t.source === 'google') parts.push('Google Agenda');
+  if (t.recurrence !== 'nao') parts.push(RECURRENCE_LABEL[t.recurrence].toLowerCase());
+  return parts.join(' · ');
+}
+
+export function TaskRow({
+  task,
+  onToggle,
+  onPress,
+  highlight,
+}: {
+  task: Task;
+  onToggle: () => void;
+  onPress?: () => void;
+  highlight?: boolean;
+}) {
+  const muted = task.completed;
+  const content = (
+    <>
+      <Checkbox checked={task.completed} label={`${task.completed ? 'Desmarcar' : 'Concluir'}: ${task.title}`} onPress={onToggle} />
+      <View style={styles.rowText}>
+        <Text
+          weight={highlight ? 'extrabold' : 'bold'}
+          size={14}
+          color={muted ? colors.ink3 : colors.ink}
+          style={muted && styles.strike}>
+          {task.title}
+        </Text>
+        <Text size={12} color={muted ? colors.ink3 : colors.ink2}>
+          {taskMeta(task)}
+        </Text>
+      </View>
+      {highlight ? (
+        <View style={styles.badge}>
+          <Text weight="extrabold" size={11} color={colors.accent}>
+            AGORA
+          </Text>
+        </View>
+      ) : task.time ? (
+        <View style={[styles.time, muted && styles.timeMuted]}>
+          <Text weight="bold" size={12} color={muted ? colors.ink3 : colors.ink}>
+            {task.time}
+          </Text>
+        </View>
+      ) : null}
+    </>
+  );
+
+  if (highlight) {
+    return (
+      <Tap onPress={onPress} accessibilityRole="button" accessibilityLabel={`Focar em ${task.title}`} style={[styles.row, styles.rowHighlight]}>
+        {content}
+      </Tap>
+    );
+  }
+  return (
+    <Glass style={[styles.row, muted && styles.rowMuted]}>
+      <Tap onPress={onPress} disabled={!onPress} accessibilityRole="button" style={styles.rowTap}>
+        {content}
+      </Tap>
+    </Glass>
+  );
+}
+
+export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  return (
+    <Tap
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      style={[styles.chip, selected && styles.chipOn]}>
+      <Text weight={selected ? 'bold' : 'semibold'} size={13} color={selected ? colors.onAccent : colors.ink}>
+        {label}
+      </Text>
+    </Tap>
+  );
+}
+
+export function Toggle({ value, label, onChange }: { value: boolean; label: string; onChange: (v: boolean) => void }) {
+  return (
+    <Tap
+      onPress={() => onChange(!value)}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value }}
+      accessibilityLabel={label}
+      hitSlop={10}
+      style={[styles.switch, value && styles.switchOn]}>
+      <View style={styles.knob} />
+    </Tap>
+  );
+}
+
+export function PrimaryButton({
+  label,
+  icon,
+  onPress,
+  disabled,
+  style,
+}: {
+  label: string;
+  icon?: 'play' | 'check';
+  onPress: () => void;
+  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <Tap
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      style={[styles.primary, disabled && styles.disabled, style]}>
+      {icon ? <Icon name={icon} size={16} color={colors.onAccent} /> : null}
+      <Text weight="bold" size={15} color={colors.onAccent}>
+        {label}
+      </Text>
+    </Tap>
+  );
+}
+
+export const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  caps: { letterSpacing: 1 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18, marginBottom: 8 },
+  checkHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
+  check: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.75, borderColor: colors.ring, alignItems: 'center', justifyContent: 'center' },
+  checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  row: { borderRadius: 18, minHeight: 56, marginBottom: 6 },
+  rowTap: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 56, paddingLeft: 4, paddingRight: 12, borderRadius: 18 },
+  rowMuted: { opacity: 0.75 },
+  rowHighlight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 6,
+    paddingLeft: 4,
+    paddingRight: 12,
+    backgroundColor: colors.card,
+    borderWidth: 1.5,
+    borderColor: colors.accent,
+  },
+  rowText: { flex: 1, gap: 1 },
+  strike: { textDecorationLine: 'line-through' },
+  badge: { backgroundColor: colors.accentSoft, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 9 },
+  time: { backgroundColor: 'rgba(255,255,255,0.75)', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 9 },
+  timeMuted: { backgroundColor: 'transparent' },
+  chip: { height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: colors.chip, justifyContent: 'center' },
+  chipOn: { backgroundColor: colors.accent },
+  switch: { width: 40, height: 24, borderRadius: 12, padding: 3, backgroundColor: colors.switchOff, alignItems: 'flex-start' },
+  switchOn: { backgroundColor: colors.accent, alignItems: 'flex-end' },
+  knob: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.card },
+  primary: {
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: colors.accent,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 20,
+  },
+  disabled: { opacity: 0.4 },
+});
