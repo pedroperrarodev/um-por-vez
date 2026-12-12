@@ -1,0 +1,135 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+
+import { Field, form, SheetFooter, SheetHeader, StepButton } from '@/components/form';
+import { Icon } from '@/components/icon';
+import { Text } from '@/components/text';
+import { Chip, PrimaryButton, Toggle } from '@/components/ui';
+import { AREA_LABEL, RECURRENCE_LABEL, useStore, WHEN_LABEL, type Area, type Recurrence, type When } from '@/store';
+import { colors } from '@/theme';
+
+const MAX_ACTIVITIES = 20;
+
+// Horário em passos de 15 min; começa na próxima hora cheia.
+const nextHour = () => (new Date().getHours() + 1) % 24;
+const fmt = (minutes: number) => {
+  const m = ((minutes % 1440) + 1440) % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+};
+
+export default function NovaTarefaScreen() {
+  const { dispatch } = useStore();
+  const [title, setTitle] = useState('');
+  const [total, setTotal] = useState(0);
+  const [area, setArea] = useState<Area>('estudo');
+  const [when, setWhen] = useState<When>('hoje');
+  const [recurrence, setRecurrence] = useState<Recurrence>('nao');
+  const [hasTime, setHasTime] = useState(false);
+  const [minutes, setMinutes] = useState(nextHour() * 60);
+
+  const canSave = title.trim().length > 0;
+
+  const save = () => {
+    dispatch({
+      type: 'add-task',
+      task: {
+        title: title.trim(),
+        area,
+        when,
+        recurrence,
+        total: total || undefined,
+        time: hasTime ? fmt(minutes) : undefined,
+      },
+    });
+    router.back();
+  };
+
+  return (
+    <View style={form.flex}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={form.content} showsVerticalScrollIndicator={false}>
+        <SheetHeader title="O que precisa fazer?" labelId="tarefa-label" />
+        <TextInput
+          value={title}
+          onChangeText={setTitle}
+          placeholder="Ex.: estudar pra prova de sexta"
+          placeholderTextColor={colors.ink3}
+          accessibilityLabelledBy="tarefa-label"
+          autoFocus
+          returnKeyType="done"
+          onSubmitEditing={canSave ? save : undefined}
+          style={form.input}
+        />
+
+        <View style={form.card}>
+          <Icon name="tasks" size={18} />
+          <View style={form.flex}>
+            <Text weight="bold" size={14}>
+              Quantas atividades?
+            </Text>
+            <Text size={12} color={colors.ink2}>
+              Opcional
+            </Text>
+          </View>
+          <View style={form.stepper}>
+            <StepButton icon="minus" label="Menos uma atividade" disabled={total === 0} onPress={() => setTotal((n) => n - 1)} />
+            <Text weight="extrabold" size={15} style={styles.stepValue}>
+              {total || '–'}
+            </Text>
+            <StepButton icon="plus" label="Mais uma atividade" disabled={total >= MAX_ACTIVITIES} onPress={() => setTotal((n) => n + 1)} />
+          </View>
+        </View>
+
+        <Field label="Área">
+          {(Object.keys(AREA_LABEL) as Area[]).map((a) => (
+            <Chip key={a} label={AREA_LABEL[a]} selected={a === area} onPress={() => setArea(a)} />
+          ))}
+        </Field>
+        <Field label="Quando?">
+          {(Object.keys(WHEN_LABEL) as When[]).map((w) => (
+            <Chip key={w} label={WHEN_LABEL[w]} selected={w === when} onPress={() => setWhen(w)} />
+          ))}
+        </Field>
+        <Field label="Rotina">
+          {(Object.keys(RECURRENCE_LABEL) as Recurrence[]).map((r) => (
+            <Chip key={r} label={RECURRENCE_LABEL[r]} selected={r === recurrence} onPress={() => setRecurrence(r)} />
+          ))}
+        </Field>
+
+        <View style={[form.card, styles.timeCard]}>
+          <View style={styles.timeRow}>
+            <Icon name="clock" size={18} />
+            <Text weight="bold" size={14} style={form.flex}>
+              Horário
+            </Text>
+            <Text size={13} color={colors.ink2}>
+              {hasTime ? fmt(minutes) : 'Opcional'}
+            </Text>
+            <Toggle value={hasTime} label="Definir horário" onChange={setHasTime} />
+          </View>
+          {hasTime ? (
+            <View style={[form.stepper, styles.timeStepper]}>
+              <StepButton icon="minus" label="15 minutos antes" onPress={() => setMinutes((m) => m - 15)} />
+              <Text weight="extrabold" size={15} style={styles.timeValue}>
+                {fmt(minutes)}
+              </Text>
+              <StepButton icon="plus" label="15 minutos depois" onPress={() => setMinutes((m) => m + 15)} />
+            </View>
+          ) : null}
+        </View>
+      </ScrollView>
+
+      <SheetFooter>
+        <PrimaryButton label="Adicionar" disabled={!canSave} onPress={save} style={form.cta} />
+      </SheetFooter>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  stepValue: { width: 26, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  timeCard: { marginTop: 18, flexDirection: 'column', alignItems: 'stretch', paddingRight: 12, paddingVertical: 12, gap: 10 },
+  timeRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  timeStepper: { alignSelf: 'flex-start' },
+  timeValue: { width: 56, textAlign: 'center', fontVariant: ['tabular-nums'] },
+});
