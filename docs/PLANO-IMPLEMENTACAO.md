@@ -44,7 +44,7 @@ Referência: canvas "Um por Vez — telas básicas" no Claude Design (versão pr
 
 | Rota | Tipo | Observação |
 |---|---|---|
-| `(tabs)/index` | Aba Hoje | Tab bar custom (`expo-router/ui`) — a nativa não permite o FAB ao lado da pílula. |
+| `(tabs)/index` | Aba Hoje | Abas em pager (`expo-router/js-top-tabs` + `react-native-pager-view` 8.0.2): arrastar pro lado troca de aba. Tab bar custom com bolha ("gota") que segue o dedo e estica entre abas. |
 | `(tabs)/tarefas` | Aba Tarefas | |
 | `(tabs)/rotinas` | Aba Rotinas | |
 | `(tabs)/eu` | Aba Eu | |
@@ -152,8 +152,16 @@ Referência: canvas "Um por Vez — telas básicas" no Claude Design (versão pr
 
 | Elemento | Ação | Status |
 |---|---|---|
-| Hoje / Tarefas / Rotinas / Eu | Troca de aba; aba ativa em negrito | ✅ |
+| Hoje / Tarefas / Rotinas / Eu | Troca de aba; bolha marca a ativa | ✅ |
+| Swipe lateral na tela | Troca pra aba vizinha; bolha acompanha o dedo | ✅ |
 | **+** (FAB) | Abre Nova tarefa | ✅ |
+
+### 2.9 Animações de lista
+
+Linhas de tarefa, cards de rotina e cabeçalhos usam `LinearTransition` (220 ms): quando a ordem
+muda (Depois, concluir, nova tarefa) os itens deslizam até o lugar novo. O card **AGORA** troca o
+conteúdo com entrada deslizando. **Sem fade de opacidade** de propósito: o Liquid Glass do iOS 26
+não desenha sob ancestral com alpha < 1 e não se recupera.
 
 ---
 
@@ -207,7 +215,18 @@ User     { id, name, currentTaskId?, googleConnected }
 
 ---
 
-## 5. Pendências visuais e de plataforma
+## 5. Notificações
+
+1. **Locais primeiro** (sem servidor): `expo-notifications` agenda no próprio aparelho o aviso de
+   tarefas com horário e o início das rotinas. Funciona offline.
+2. **Push depois, dentro da própria API** (não um serviço separado): app registra o Expo Push Token
+   (`POST /devices`); um `BackgroundService` do .NET (ou Hangfire/Quartz) decide o que avisar e
+   chama o Expo Push API (`https://exp.host/--/api/v2/push/send`), que entrega via APNs/FCM.
+   Cuidados: envio em lote (≤ 100 por request), retry com backoff em 429, remover tokens com
+   `DeviceNotRegistered`, access token do Expo só no servidor.
+3. Serviço separado só se houver volume alto ou mais de um app consumindo.
+
+## 6. Pendências visuais e de plataforma
 
 | Item | Motivo | Prioridade |
 |---|---|---|
@@ -218,7 +237,7 @@ User     { id, name, currentTaskId?, googleConnected }
 | Escolher dias específicos na rotina | UI ainda não tem seletor de dias | Média |
 | Ícone e splash do app | Ainda os do template Expo (splash já com fundo `#F4F4F3`) | Baixa |
 
-## 6. Checklist de teste por botão
+## 7. Checklist de teste por botão
 
 Rodar em **iOS (simulador iOS 26)** e **Android (emulador Pixel 7)** após cada mudança visual:
 
@@ -229,4 +248,5 @@ Rodar em **iOS (simulador iOS 26)** e **Android (emulador Pixel 7)** após cada 
 - [ ] Rotinas: expandir; toggle; Nova rotina.
 - [ ] Nova rotina: adicionar/remover item; Criar rotina desabilitado sem nome/itens.
 - [ ] Eu: Google Agenda (alerta); Limpar concluídas (confirmar/cancelar); Restaurar exemplo.
-- [ ] Tab bar: 4 abas + FAB.
+- [ ] Tab bar: 4 abas + FAB; swipe lateral entre todas as abas (ida e volta).
+- [ ] Animação: Depois / concluir / nova tarefa deslizam os itens; glass continua visível depois.
