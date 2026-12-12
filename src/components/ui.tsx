@@ -83,12 +83,14 @@ export function SectionHeader({ title, right }: { title: string; right?: ReactNo
   );
 }
 
-export function Checkbox({ checked, label, onPress }: { checked: boolean; label: string; onPress: () => void }) {
+// Sem `onPress` = só leitura (ex.: histórico de dias passados).
+export function Checkbox({ checked, label, onPress }: { checked: boolean; label: string; onPress?: () => void }) {
   return (
     <Tap
       onPress={onPress}
+      disabled={!onPress}
       accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
+      accessibilityState={{ checked, disabled: !onPress }}
       accessibilityLabel={label}
       hitSlop={4}
       style={styles.checkHit}>
@@ -120,7 +122,7 @@ export function TaskRow({
   highlight,
 }: {
   task: Task;
-  onToggle: () => void;
+  onToggle?: () => void;
   onPress?: () => void;
   highlight?: boolean;
 }) {

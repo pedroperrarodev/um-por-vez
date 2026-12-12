@@ -25,3 +25,13 @@ export function weekOf(d: Date) {
 }
 
 export const isSameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+
+// Chave do dia no fuso local (YYYY-MM-DD). É o formato que a API vai usar em `/days/{date}`.
+export const dayKey = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+export function addDays(d: Date, n: number) {
+  const next = new Date(d);
+  next.setDate(d.getDate() + n);
+  return next;
+}

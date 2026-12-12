@@ -1,5 +1,7 @@
 import { createContext, use, useReducer, type Dispatch, type ReactNode } from 'react';
 
+import { addDays, dayKey } from '@/date';
+
 // TODO: estado só em memória. Some no reload até a API (.NET) existir — ver docs/PLANO-IMPLEMENTACAO.md.
 
 export type Area = 'estudo' | 'trabalho' | 'pessoal';
@@ -39,7 +41,37 @@ type State = {
   tasks: Task[];
   routines: Routine[];
   currentId?: string;
+  // Tarefas de dias passados, por dia (YYYY-MM-DD). Só leitura: o passado não se edita.
+  history: Record<string, Task[]>;
 };
+
+// TODO: histórico de exemplo gerado a partir de hoje, pra faixa da semana sempre ter o que mostrar.
+// Some quando existir `GET /days/{date}` na API.
+const HISTORY_SAMPLES: [string, Area][] = [
+  ['Tomar remédio', 'pessoal'],
+  ['Responder e-mails', 'trabalho'],
+  ['Revisar anotações da aula', 'estudo'],
+  ['Arrumar a cama', 'pessoal'],
+  ['Planejar a semana', 'trabalho'],
+  ['Exercícios de Estatística', 'estudo'],
+  ['Lavar a louça', 'pessoal'],
+];
+
+function seedHistory(): Record<string, Task[]> {
+  const today = new Date();
+  const history: Record<string, Task[]> = {};
+  for (let back = 1; back <= 6; back++) {
+    const key = dayKey(addDays(today, -back));
+    const count = 2 + (back % 3);
+    history[key] = Array.from({ length: count }, (_, i) => {
+      const [title, area] = HISTORY_SAMPLES[(back + i) % HISTORY_SAMPLES.length];
+      // Um dia com sobra (a cada 3), pra o histórico não parecer perfeito demais.
+      const completed = !(back % 3 === 0 && i === count - 1);
+      return { id: `h${back}-${i}`, title, area, when: 'hoje', recurrence: 'nao', done: 0, completed };
+    });
+  }
+  return history;
+}
 
 export type NewTask = Pick<
   Task,
@@ -90,6 +122,7 @@ const seed = (): State => ({
     { id: 'r5', name: 'Desligar à noite', icon: 'moon', schedule: 'semanal', items: ['Celular longe', 'Separar roupa', 'Ler 10 min'], active: false },
   ],
   currentId: 't4',
+  history: seedHistory(),
 });
 
 const patch = (tasks: Task[], id: string, fn: (t: Task) => Task) => tasks.map((t) => (t.id === id ? fn(t) : t));

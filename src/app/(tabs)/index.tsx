@@ -1,4 +1,5 @@
 import { Link, router } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
@@ -7,8 +8,8 @@ import { Icon } from '@/components/icon';
 import { Tap } from '@/components/tap';
 import { Text } from '@/components/text';
 import { AnimatedItem, AREA_ICON, listLayout, PrimaryButton, TabScreen, TaskRow } from '@/components/ui';
-import { greeting, isSameDay, longDate, shortWeekday, weekOf } from '@/date';
-import { AREA_LABEL, currentTask, useStore } from '@/store';
+import { addDays, dayKey, greeting, longDate, shortWeekday, weekOf } from '@/date';
+import { AREA_LABEL, currentTask, useStore, type Task } from '@/store';
 import { colors } from '@/theme';
 
 export default function HojeScreen() {
@@ -18,6 +19,14 @@ export default function HojeScreen() {
   const pending = today.filter((t) => !t.completed);
   const current = currentTask(state);
   const next = pending.filter((t) => t.id !== current?.id).slice(0, 3);
+
+  const todayKey = dayKey(now);
+  const [selected, setSelected] = useState(todayKey);
+  const selectedDate = weekOf(now).find((d) => dayKey(d) === selected) ?? now;
+  const tomorrowKey = dayKey(addDays(now, 1));
+  // TODO: com a API, vira `GET /days/{date}` (inclusive dias futuros com data real).
+  const dayTasks =
+    selected === tomorrowKey ? state.tasks.filter((t) => t.when === 'amanha') : (state.history[selected] ?? []);
 
   return (
     <TabScreen watermark={String(now.getDate())}>
@@ -30,15 +39,6 @@ export default function HojeScreen() {
             {greeting(now)}, {state.userName}
           </Text>
         </View>
-        <Link href="/eu" asChild>
-          <Tap accessibilityRole="button" accessibilityLabel="Perfil" style={styles.avatar}>
-            <Glass style={styles.avatarGlass}>
-              <Text weight="bold" size={15} color={colors.accent}>
-                {state.userName.charAt(0)}
-              </Text>
-            </Glass>
-          </Tap>
-        </Link>
       </View>
       <Text size={15} color={colors.ink2} style={styles.subtitle}>
         {pending.length === 0
@@ -46,31 +46,58 @@ export default function HojeScreen() {
           : `${pending.length} ${pending.length === 1 ? 'coisa' : 'coisas'} pra hoje. Uma de cada vez.`}
       </Text>
 
-      {/* Visual por enquanto: dias passados aparecem como concluídos até existir histórico na API. */}
+      {/* Tocar num dia mostra o conteúdo dele. Passado vem do histórico (só leitura), amanhã das
+          tarefas marcadas "Amanhã". */}
       <View style={styles.week}>
         {weekOf(now).map((day) => {
-          const isToday = isSameDay(day, now);
+          const key = dayKey(day);
+          const isToday = key === todayKey;
+          const isSelected = key === selected;
           const past = day < now && !isToday;
-          const Box = isToday ? View : Glass;
+          const log = state.history[key] ?? [];
+          const done = log.filter((t) => t.completed).length;
+          const Box = isSelected ? View : Glass;
           return (
-            <Box key={day.toISOString()} style={[styles.day, isToday && styles.dayToday]}>
-              <Text weight={isToday ? 'extrabold' : 'semibold'} size={14} color={isToday ? colors.ink : colors.ink2}>
-                {day.getDate()}
-              </Text>
-              <View style={[styles.dayDot, past && styles.dayPast, isToday && styles.dayDotToday]}>
-                {past ? (
-                  <Icon name="check" size={12} color={colors.accent} />
-                ) : (
-                  <Text weight="bold" size={10} color={isToday ? colors.onAccent : colors.ink2}>
-                    {shortWeekday(day)}
-                  </Text>
-                )}
-              </View>
-            </Box>
+            <Tap
+              key={key}
+              accessibilityRole="button"
+              accessibilityState={{ selected: isSelected }}
+              accessibilityLabel={longDate(day)}
+              onPress={() => setSelected(key)}
+              style={styles.dayTap}>
+              <Box style={[styles.day, isSelected && styles.daySelected]}>
+                <Text weight={isSelected ? 'extrabold' : 'semibold'} size={14} color={isSelected ? colors.ink : colors.ink2}>
+                  {day.getDate()}
+                </Text>
+                <View style={[styles.dayDot, past && styles.dayPast, isToday && styles.dayDotToday]}>
+                  {past && log.length > 0 && done === log.length ? (
+                    <Icon name="check" size={12} color={colors.accent} />
+                  ) : past && log.length > 0 ? (
+                    <Text weight="bold" size={9} color={colors.ink2}>
+                      {done}/{log.length}
+                    </Text>
+                  ) : (
+                    <Text weight="bold" size={10} color={isToday ? colors.onAccent : colors.ink2}>
+                      {past ? '–' : shortWeekday(day)}
+                    </Text>
+                  )}
+                </View>
+              </Box>
+            </Tap>
           );
         })}
       </View>
 
+      {selected !== todayKey ? (
+        <DaySummary
+          day={selectedDate}
+          past={selectedDate < now}
+          tasks={dayTasks}
+          onBack={() => setSelected(todayKey)}
+          onToggle={selectedDate < now ? undefined : (id) => dispatch({ type: 'toggle-task', id })}
+        />
+      ) : (
+      <>
       {current ? (
         <Animated.View layout={listLayout}>
         <Glass strong style={styles.hero}>
@@ -174,7 +201,83 @@ export default function HojeScreen() {
           ))}
         </>
       ) : null}
+      </>
+      )}
     </TabScreen>
+  );
+}
+
+function DaySummary({
+  day,
+  past,
+  tasks,
+  onBack,
+  onToggle,
+}: {
+  day: Date;
+  past: boolean;
+  tasks: Task[];
+  onBack: () => void;
+  onToggle?: (id: string) => void;
+}) {
+  const done = tasks.filter((t) => t.completed).length;
+  return (
+    <>
+      <Glass strong style={styles.hero}>
+        <View style={styles.heroContent}>
+          <View style={styles.heroTop}>
+            <View style={styles.badge}>
+              <Text weight="extrabold" size={11} color={colors.accent} style={styles.caps}>
+                {past ? 'HISTÓRICO' : 'PLANEJADO'}
+              </Text>
+            </View>
+            <Tap accessibilityRole="button" hitSlop={10} onPress={onBack}>
+              <Text weight="bold" size={13} color={colors.accent}>
+                Voltar pra hoje
+              </Text>
+            </Tap>
+          </View>
+          <Text weight="extrabold" size={21} style={styles.heroTitle}>
+            {longDate(day)}
+          </Text>
+          {tasks.length === 0 ? (
+            <Text size={14} color={colors.ink2}>
+              {past ? 'Nada registrado nesse dia.' : 'Nada planejado ainda.'}
+            </Text>
+          ) : past ? (
+            <View style={styles.progressBlock}>
+              <Text size={13} color={colors.ink2}>
+                <Text weight="bold" size={13}>
+                  {done} de {tasks.length}
+                </Text>{' '}
+                feitas
+              </Text>
+              <View style={styles.bars}>
+                {tasks.map((t, i) => (
+                  <View key={t.id} style={[styles.bar, i < done && styles.barOn]} />
+                ))}
+              </View>
+            </View>
+          ) : (
+            <Text size={13} color={colors.ink2}>
+              {tasks.length} {tasks.length === 1 ? 'tarefa planejada' : 'tarefas planejadas'}
+            </Text>
+          )}
+        </View>
+      </Glass>
+      {tasks.length > 0 ? (
+        <View style={styles.nextHeader}>
+          <Text weight="extrabold" size={16}>
+            Tarefas do dia
+          </Text>
+        </View>
+      ) : null}
+      {tasks.map((t) => (
+        <AnimatedItem key={t.id}>
+          <TaskRow task={t} onToggle={onToggle && (() => onToggle(t.id))} />
+        </AnimatedItem>
+      ))}
+    </>
   );
 }
 
@@ -184,12 +287,11 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   headerText: { flex: 1, gap: 2 },
   title: { letterSpacing: -0.5 },
-  avatar: { borderRadius: 20 },
-  avatarGlass: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   subtitle: { marginTop: 6 },
   week: { marginTop: 18, flexDirection: 'row', gap: 6 },
-  day: { flex: 1, height: 64, borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: 5 },
-  dayToday: {
+  dayTap: { flex: 1, borderRadius: 20 },
+  day: { height: 64, borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: 5 },
+  daySelected: {
     backgroundColor: colors.card,
     shadowColor: colors.ink,
     shadowOpacity: 0.1,

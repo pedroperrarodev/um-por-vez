@@ -61,9 +61,11 @@ Referência: canvas "Um por Vez — telas básicas" no Claude Design (versão pr
 | Elemento | Ação hoje | Status | Com a API |
 |---|---|---|---|
 | Data por extenso + saudação (Bom dia/Boa tarde/Boa noite) | Calculada do relógio do aparelho | ✅ | Nome vem do perfil (`GET /me`). |
-| Avatar "P" | Abre a aba **Eu** | ✅ | Foto/inicial do perfil. |
 | "N coisas pra hoje" | Conta pendentes de hoje | ✅ | — |
-| Faixa da semana (7 dias) | **Visual**: dias passados com ✓, hoje destacado | 🟡 | `GET /days?from&to` com % concluído por dia; tocar num dia abre a lista daquele dia. |
+| Faixa da semana (7 dias) | Cada dia é tocável. Passado: ✓ se fez tudo, `3/4` se sobrou, `–` sem registro. Dia escolhido fica em destaque | 🟡 | Resumo da semana via `GET /days?from&to` (feitas/total por dia). |
+| Resumo do dia escolhido (passado) | Card **HISTÓRICO** com data, "X de Y feitas", barra e a lista daquele dia — **só leitura** | 🟡 | `GET /days/{date}` (hoje vem de histórico de exemplo gerado a partir da data atual). |
+| Resumo do dia escolhido (futuro) | Amanhã: card **PLANEJADO** com as tarefas marcadas "Amanhã" (dá pra concluir). Outros dias: "Nada planejado ainda" | 🟡 | Com `dueDate` real, qualquer dia futuro lista o que está marcado pra ele. |
+| **Voltar pra hoje** | Sai do resumo e volta pro card AGORA | ✅ | — |
 | Marca d'água com o dia do mês | Visual | ✅ | — |
 | Card **AGORA** (título, área, barra de atividades) | Mostra a tarefa do momento (escolhida, ou 1ª pendente sem horário) | ✅ | `currentTaskId` persistido no servidor. |
 | Botão **Começar foco** | Marca como atual e abre o Modo foco | ✅ | — |
@@ -178,6 +180,7 @@ não desenha sob ancestral com alpha < 1 e não se recupera.
 Task     { id, title, area, when, dueDate?, time?, reminder?, estimate?, notes?, total?, done, completed, recurrence, routineId?, source?, externalId?, order, createdAt, updatedAt }
 Routine  { id, name, icon, schedule, days?, items[], active }
 User     { id, name, currentTaskId?, googleConnected }
+Day      { date (YYYY-MM-DD, fuso do usuário), done, total }   // derivado das Tasks, não precisa tabela própria
 ```
 
 ### Endpoints propostos
@@ -191,7 +194,8 @@ User     { id, name, currentTaskId?, googleConnected }
 | POST | `/tasks/{id}/step` · `/finish` · `/defer` | Modo foco, Hoje |
 | DELETE | `/tasks?completed=true` | Eu → Limpar concluídas |
 | GET/POST/PATCH | `/routines`, `/routines/{id}` | Rotinas, Nova rotina |
-| GET | `/days?from&to` | Faixa da semana (histórico) |
+| GET | `/days?from&to` | Faixa da semana: `{ date, done, total }` por dia |
+| GET | `/days/{date}` | Resumo de um dia (tarefas daquele dia, passado ou futuro) |
 | POST | `/integrations/google/connect` · `/sync` | Eu → Google Agenda |
 
 ### Ordem sugerida
