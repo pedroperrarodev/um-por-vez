@@ -25,7 +25,7 @@ export function ModalCard({
       <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onCancel} accessibilityLabel={`Fechar ${title.toLowerCase()}`} />
         {visible ? (
-          <Glass strong style={styles.card}>
+          <Glass solid style={styles.card}>
             <Text weight="extrabold" size={17} style={styles.title}>
               {title}
             </Text>
@@ -76,7 +76,7 @@ export function ModalActions({
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(24,24,27,0.28)' },
+  root: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(24,24,27,0.4)' },
   card: { width: 320, borderRadius: 28, padding: 16, gap: 12 },
   title: { textAlign: 'center' },
   actions: { flexDirection: 'row', gap: 8 },

@@ -22,6 +22,9 @@ const FILTERS: { key: Area | 'todas'; label: string }[] = [
 
 const LATER: When[] = ['amanha', 'semana', 'algum-dia'];
 
+// Feitas descem pro fim da seção; sort é estável, então o resto mantém a ordem.
+const doneLast = (list: Task[]) => [...list].sort((a, b) => Number(a.completed) - Number(b.completed));
+
 export default function TarefasScreen() {
   const { state, dispatch } = useStore();
   const actions = useTaskActions();
@@ -32,8 +35,8 @@ export default function TarefasScreen() {
 
   const visible = state.tasks.filter((t) => filter === 'todas' || t.area === filter);
   const today = visible.filter((t) => t.when === 'hoje');
-  const timed = today.filter((t) => t.time).sort((a, b) => a.time!.localeCompare(b.time!));
-  const untimed = today.filter((t) => !t.time);
+  const timed = doneLast(today.filter((t) => t.time).sort((a, b) => a.time!.localeCompare(b.time!)));
+  const untimed = doneLast(today.filter((t) => !t.time));
 
   const open = (t: Task) => {
     dispatch({ type: 'focus', id: t.id });
@@ -100,7 +103,7 @@ export default function TarefasScreen() {
 
       {upcoming ? (
         LATER.map((when) => {
-          const list = visible.filter((t) => t.when === when);
+          const list = doneLast(visible.filter((t) => t.when === when));
           return (
             <View key={when}>
               {header(when, <SectionHeader title={WHEN_LABEL[when]} right={<Count n={list.length} />} />)}

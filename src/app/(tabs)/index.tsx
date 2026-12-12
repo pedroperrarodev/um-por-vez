@@ -20,7 +20,8 @@ export default function HojeScreen() {
   const today = state.tasks.filter((t) => t.when === 'hoje');
   const pending = today.filter((t) => !t.completed);
   const current = currentTask(state);
-  const next = pending.filter((t) => t.id !== current?.id).slice(0, 3);
+  // Feitas de hoje ficam no fim como histórico (com check), em vez de sumirem.
+  const next = [...pending.filter((t) => t.id !== current?.id).slice(0, 3), ...today.filter((t) => t.completed)];
 
   const todayKey = dayKey(now);
   const [selected, setSelected] = useState(todayKey);
@@ -200,7 +201,7 @@ export default function HojeScreen() {
               <TaskRow
                 task={t}
                 onToggle={() => dispatch({ type: 'toggle-task', id: t.id })}
-                onPress={() => dispatch({ type: 'focus', id: t.id })}
+                onPress={t.completed ? undefined : () => dispatch({ type: 'focus', id: t.id })}
                 onLongPress={() => actions.open(t)}
               />
             </AnimatedItem>
