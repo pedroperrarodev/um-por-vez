@@ -1,11 +1,12 @@
 import { Link, router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { Glass } from '@/components/glass';
 import { Icon } from '@/components/icon';
 import { Tap } from '@/components/tap';
 import { Text } from '@/components/text';
-import { AREA_ICON, PrimaryButton, TabScreen, TaskRow } from '@/components/ui';
+import { AnimatedItem, AREA_ICON, listLayout, PrimaryButton, TabScreen, TaskRow } from '@/components/ui';
 import { greeting, isSameDay, longDate, shortWeekday, weekOf } from '@/date';
 import { AREA_LABEL, currentTask, useStore } from '@/store';
 import { colors } from '@/theme';
@@ -71,7 +72,11 @@ export default function HojeScreen() {
       </View>
 
       {current ? (
+        <Animated.View layout={listLayout}>
         <Glass strong style={styles.hero}>
+          {/* key por tarefa: quando o "agora" muda, o conteúdo novo entra deslizando. */}
+          <AnimatedItem key={current.id}>
+          <View style={styles.heroContent}>
           <View style={styles.heroTop}>
             <View style={styles.badge}>
               <Text weight="extrabold" size={11} color={colors.accent} style={styles.caps}>
@@ -129,7 +134,10 @@ export default function HojeScreen() {
               </Glass>
             </Tap>
           </View>
+          </View>
+          </AnimatedItem>
         </Glass>
+        </Animated.View>
       ) : (
         <Glass strong style={styles.hero}>
           <Text weight="extrabold" size={21}>
@@ -143,7 +151,7 @@ export default function HojeScreen() {
 
       {next.length > 0 ? (
         <>
-          <View style={styles.nextHeader}>
+          <Animated.View layout={listLayout} style={styles.nextHeader}>
             <Text weight="extrabold" size={16}>
               Depois disso
             </Text>
@@ -154,14 +162,15 @@ export default function HojeScreen() {
                 </Text>
               </Tap>
             </Link>
-          </View>
+          </Animated.View>
           {next.map((t) => (
-            <TaskRow
-              key={t.id}
-              task={t}
-              onToggle={() => dispatch({ type: 'toggle-task', id: t.id })}
-              onPress={() => dispatch({ type: 'focus', id: t.id })}
-            />
+            <AnimatedItem key={t.id}>
+              <TaskRow
+                task={t}
+                onToggle={() => dispatch({ type: 'toggle-task', id: t.id })}
+                onPress={() => dispatch({ type: 'focus', id: t.id })}
+              />
+            </AnimatedItem>
           ))}
         </>
       ) : null}
@@ -191,7 +200,8 @@ const styles = StyleSheet.create({
   dayDot: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.chip, alignItems: 'center', justifyContent: 'center' },
   dayPast: { backgroundColor: colors.accentSoft },
   dayDotToday: { backgroundColor: colors.accent },
-  hero: { marginTop: 18, borderRadius: 26, padding: 18, gap: 10 },
+  hero: { marginTop: 18, borderRadius: 26, padding: 18 },
+  heroContent: { gap: 10 },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   badge: { height: 24, paddingHorizontal: 10, borderRadius: 12, backgroundColor: colors.accentSoft, justifyContent: 'center' },
   area: { flexDirection: 'row', alignItems: 'center', gap: 6 },

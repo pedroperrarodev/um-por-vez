@@ -1,12 +1,13 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { Glass } from '@/components/glass';
 import { Icon } from '@/components/icon';
 import { Tap } from '@/components/tap';
 import { Text } from '@/components/text';
-import { TabScreen, Toggle } from '@/components/ui';
+import { AnimatedItem, listLayout, TabScreen, Toggle } from '@/components/ui';
 import { SCHEDULE_LABEL, useStore, type Routine } from '@/store';
 import { colors } from '@/theme';
 
@@ -25,15 +26,17 @@ export default function RotinasScreen() {
 
       <View style={styles.list}>
         {state.routines.map((r) => (
-          <RoutineCard
-            key={r.id}
-            routine={r}
-            expanded={open === r.id}
-            onPress={() => setOpen((cur) => (cur === r.id ? undefined : r.id))}
-            onToggle={() => dispatch({ type: 'toggle-routine', id: r.id })}
-          />
+          <AnimatedItem key={r.id}>
+            <RoutineCard
+              routine={r}
+              expanded={open === r.id}
+              onPress={() => setOpen((cur) => (cur === r.id ? undefined : r.id))}
+              onToggle={() => dispatch({ type: 'toggle-routine', id: r.id })}
+            />
+          </AnimatedItem>
         ))}
 
+        <Animated.View layout={listLayout}>
         <Link href="/nova-rotina" asChild>
           <Tap accessibilityRole="button" style={styles.add}>
             <Icon name="plus" size={16} color={colors.ink2} />
@@ -42,6 +45,7 @@ export default function RotinasScreen() {
             </Text>
           </Tap>
         </Link>
+        </Animated.View>
       </View>
     </TabScreen>
   );

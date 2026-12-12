@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { Glass } from '@/components/glass';
 import { Icon } from '@/components/icon';
 import { Tap } from '@/components/tap';
 import { Text } from '@/components/text';
-import { SectionHeader, TabScreen, TaskRow } from '@/components/ui';
+import { AnimatedItem, listLayout, SectionHeader, TabScreen, TaskRow } from '@/components/ui';
 import { longDate, shortWeekday } from '@/date';
 import { currentTask, useStore, WHEN_LABEL, type Area, type Task, type When } from '@/store';
 import { colors } from '@/theme';
@@ -38,13 +39,20 @@ export default function TarefasScreen() {
   };
 
   const row = (t: Task) => (
-    <TaskRow
-      key={t.id}
-      task={t}
-      highlight={!upcoming && t.id === current?.id}
-      onToggle={() => dispatch({ type: 'toggle-task', id: t.id })}
-      onPress={t.completed ? undefined : () => open(t)}
-    />
+    <AnimatedItem key={t.id}>
+      <TaskRow
+        task={t}
+        highlight={!upcoming && t.id === current?.id}
+        onToggle={() => dispatch({ type: 'toggle-task', id: t.id })}
+        onPress={t.completed ? undefined : () => open(t)}
+      />
+    </AnimatedItem>
+  );
+  // Cabeçalhos também deslizam, senão pulam quando a seção de cima muda de tamanho.
+  const header = (key: string, node: ReactNode) => (
+    <Animated.View key={key} layout={listLayout}>
+      {node}
+    </Animated.View>
   );
 
   return (
@@ -92,32 +100,38 @@ export default function TarefasScreen() {
           const list = visible.filter((t) => t.when === when);
           return (
             <View key={when}>
-              <SectionHeader title={WHEN_LABEL[when]} right={<Count n={list.length} />} />
-              {list.length ? list.map(row) : <Empty />}
+              {header(when, <SectionHeader title={WHEN_LABEL[when]} right={<Count n={list.length} />} />)}
+              {list.length ? list.map(row) : header(`${when}-vazio`, <Empty />)}
             </View>
           );
         })
       ) : (
         <>
-          <SectionHeader
-            title="Com horário"
-            right={
-              <Text weight="semibold" size={12} color={colors.ink2}>
-                {timed.filter((t) => t.completed).length} de {timed.length} feita
-              </Text>
-            }
-          />
-          {timed.length ? timed.map(row) : <Empty />}
+          {header(
+            'com-horario',
+            <SectionHeader
+              title="Com horário"
+              right={
+                <Text weight="semibold" size={12} color={colors.ink2}>
+                  {timed.filter((t) => t.completed).length} de {timed.length} feita
+                </Text>
+              }
+            />
+          )}
+          {timed.length ? timed.map(row) : header('com-horario-vazio', <Empty />)}
 
-          <SectionHeader
-            title="Quando der"
-            right={
-              <Text weight="semibold" size={12} color={colors.ink2}>
-                sem horário
-              </Text>
-            }
-          />
-          {untimed.length ? untimed.map(row) : <Empty />}
+          {header(
+            'quando-der',
+            <SectionHeader
+              title="Quando der"
+              right={
+                <Text weight="semibold" size={12} color={colors.ink2}>
+                  sem horário
+                </Text>
+              }
+            />
+          )}
+          {untimed.length ? untimed.map(row) : header('quando-der-vazio', <Empty />)}
         </>
       )}
     </TabScreen>

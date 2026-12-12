@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { LinearTransition, withTiming, type EntryExitAnimationFunction } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Background } from '@/components/background';
@@ -11,6 +12,38 @@ import { AREA_LABEL, RECURRENCE_LABEL, type Area, type Task } from '@/store';
 import { colors, TAB_BAR_HEIGHT } from '@/theme';
 
 export const AREA_ICON: Record<Area, IconName> = { estudo: 'book', trabalho: 'work', pessoal: 'personal' };
+
+// Itens de lista que trocam de posição deslizam até o lugar novo (mesmo efeito da lista de
+// conversas do crmillion). WARN: sem opacidade na entrada/saída — o Liquid Glass do iOS 26 não
+// desenha sob ancestral com alpha < 1 e não se recupera quando volta a 1.
+const DURATION = 220;
+export const listLayout = LinearTransition.duration(DURATION);
+
+const enter: EntryExitAnimationFunction = () => {
+  'worklet';
+  return {
+    initialValues: { transform: [{ translateY: -12 }, { scale: 0.96 }] },
+    animations: {
+      transform: [{ translateY: withTiming(0, { duration: DURATION }) }, { scale: withTiming(1, { duration: DURATION }) }],
+    },
+  };
+};
+
+const exit: EntryExitAnimationFunction = () => {
+  'worklet';
+  return {
+    initialValues: { transform: [{ scale: 1 }] },
+    animations: { transform: [{ scale: withTiming(0.9, { duration: 140 }) }] },
+  };
+};
+
+export function AnimatedItem({ children }: { children: ReactNode }) {
+  return (
+    <Animated.View layout={listLayout} entering={enter} exiting={exit}>
+      {children}
+    </Animated.View>
+  );
+}
 
 export function TabScreen({
   children,
