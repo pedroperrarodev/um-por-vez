@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Keyboard, Platform, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { Tap } from '@/components/tap';
@@ -34,7 +34,15 @@ export function useKeyboardHeight() {
 export function SheetFooter({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
-  return <View style={[form.footer, { paddingBottom: keyboard ? keyboard + 8 : Math.max(insets.bottom, 16) + 8 }]}>{children}</View>;
+  // WARN: no formSheet do Android o inset inferior chega 0 e a sheet ainda passa da borda da tela
+  // mais ou menos a altura da status bar (o detent é calculado sobre a janela inteira). Somamos os
+  // insets da janela pra o botão não ficar sob a barra de gestos.
+  const win = initialWindowMetrics?.insets;
+  const overflow = Platform.OS === 'android' ? (win?.top ?? 0) : 0;
+  const safe = Math.max(Platform.OS === 'android' ? (win?.bottom ?? 0) : insets.bottom, 16);
+  // Teclado físico no Android dispara o evento só com a barra acessória (altura pequena): conta como fechado.
+  const base = keyboard > 100 ? keyboard : safe;
+  return <View style={[form.footer, { paddingBottom: base + overflow + 8 }]}>{children}</View>;
 }
 
 export function SheetHeader({ title, labelId }: { title: string; labelId: string }) {
