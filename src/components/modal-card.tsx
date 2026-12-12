@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import Animated from 'react-native-reanimated';
+
 import { Glass } from '@/components/glass';
 import { Tap } from '@/components/tap';
 import { Text } from '@/components/text';
+import { modalEnter } from '@/components/ui';
 import { colors } from '@/theme';
 
 // Moldura dos modais de edição (horário, notas): fundo escurecido que fecha ao tocar, card de
@@ -25,12 +28,14 @@ export function ModalCard({
       <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onCancel} accessibilityLabel={`Fechar ${title.toLowerCase()}`} />
         {visible ? (
-          <Glass solid style={styles.card}>
-            <Text weight="extrabold" size={17} style={styles.title}>
-              {title}
-            </Text>
-            {children}
-          </Glass>
+          <Animated.View entering={modalEnter}>
+            <Glass solid style={styles.card}>
+              <Text weight="extrabold" size={17} style={styles.title}>
+                {title}
+              </Text>
+              {children}
+            </Glass>
+          </Animated.View>
         ) : null}
       </KeyboardAvoidingView>
     </Modal>

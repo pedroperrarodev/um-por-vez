@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Keyboard, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { LinearTransition, withTiming, type EntryExitAnimationFunction } from 'react-native-reanimated';
+import Animated, { Easing, LinearTransition, withSpring, withTiming, type EntryExitAnimationFunction } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Background } from '@/components/background';
@@ -16,24 +16,45 @@ export const AREA_ICON: Record<Area, IconName> = { estudo: 'book', trabalho: 'wo
 // Itens de lista que trocam de posição deslizam até o lugar novo (mesmo efeito da lista de
 // conversas do crmillion). WARN: sem opacidade na entrada/saída — o Liquid Glass do iOS 26 não
 // desenha sob ancestral com alpha < 1 e não se recupera quando volta a 1.
-const DURATION = 220;
-export const listLayout = LinearTransition.duration(DURATION);
+// Mola bem amortecida: assenta sem quicar, mas não tem o "freio seco" da curva linear.
+const SPRING = { damping: 22, stiffness: 240, mass: 0.9 };
+export const listLayout = LinearTransition.springify().damping(SPRING.damping).stiffness(SPRING.stiffness).mass(SPRING.mass);
 
 const enter: EntryExitAnimationFunction = () => {
   'worklet';
   return {
-    initialValues: { transform: [{ translateY: -12 }, { scale: 0.96 }] },
+    initialValues: { transform: [{ translateY: -14 }, { scale: 0.94 }] },
     animations: {
-      transform: [{ translateY: withTiming(0, { duration: DURATION }) }, { scale: withTiming(1, { duration: DURATION }) }],
+      transform: [{ translateY: withSpring(0, SPRING) }, { scale: withSpring(1, SPRING) }],
     },
   };
 };
 
+// Saída rápida e acelerando: o item "afunda" e libera espaço pros vizinhos subirem.
 const exit: EntryExitAnimationFunction = () => {
   'worklet';
+  const out = { duration: 160, easing: Easing.in(Easing.cubic) };
   return {
-    initialValues: { transform: [{ scale: 1 }] },
-    animations: { transform: [{ scale: withTiming(0.9, { duration: 140 }) }] },
+    initialValues: { transform: [{ scale: 1 }, { translateY: 0 }] },
+    animations: { transform: [{ scale: withTiming(0.86, out) }, { translateY: withTiming(6, out) }] },
+  };
+};
+
+// Check "estala" ao marcar.
+const pop: EntryExitAnimationFunction = () => {
+  'worklet';
+  return {
+    initialValues: { transform: [{ scale: 0.4 }] },
+    animations: { transform: [{ scale: withSpring(1, { damping: 12, stiffness: 320 }) }] },
+  };
+};
+
+// Card de modal sobe de leve e cresce até o lugar (só transform, por causa do Liquid Glass).
+export const modalEnter: EntryExitAnimationFunction = () => {
+  'worklet';
+  return {
+    initialValues: { transform: [{ translateY: 24 }, { scale: 0.92 }] },
+    animations: { transform: [{ translateY: withSpring(0, SPRING) }, { scale: withSpring(1, SPRING) }] },
   };
 };
 
@@ -95,9 +116,9 @@ export function Checkbox({ checked, label, onPress }: { checked: boolean; label:
       hitSlop={4}
       style={styles.checkHit}>
       {checked ? (
-        <View style={[styles.check, styles.checkOn]}>
+        <Animated.View entering={pop} style={[styles.check, styles.checkOn]}>
           <Icon name="check" size={12} color={colors.onAccent} />
-        </View>
+        </Animated.View>
       ) : (
         <View style={styles.check} />
       )}
