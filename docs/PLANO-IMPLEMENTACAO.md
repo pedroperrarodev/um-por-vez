@@ -51,6 +51,8 @@ Referência: canvas "Um por Vez — telas básicas" no Claude Design (versão pr
 | `foco/[id]` | `fullScreenModal` (iOS) / push (Android) | Voltar do Android fecha o foco. |
 | `nova-tarefa` | `formSheet` detent 0.9 | Arrastar pra baixo fecha nas duas plataformas. |
 | `nova-rotina` | `formSheet` detent 0.9 | |
+| `entrar` *(planejada)* | Tela cheia, fora das abas | Só acessível deslogado (`Stack.Protected`). |
+| `cadastro` *(planejada)* | Tela cheia, fora das abas | Idem. Link a partir de Entrar. |
 
 ---
 
@@ -100,14 +102,14 @@ Referência: canvas "Um por Vez — telas básicas" no Claude Design (versão pr
 |---|---|---|---|
 | Botão **calendário** | Alterna entre "Hoje" e "Próximas" (Amanhã / Essa semana / Algum dia) | ✅ | Trocar por seletor de data real quando houver datas (`dueDate`). |
 | Filtro **Todas / Estudo / Trabalho / Pessoal** | Filtra a lista | ✅ | Filtro pode ir como query (`?area=`). |
-| Seção **Com horário** (ordenada por hora) + "X de Y feita" | ✅ | ✅ | Eventos do Google Agenda entram aqui. |
+| Seção **Com horário** (ordenada por hora) + "X de Y feita" | ✅ | ✅ | — |
 | Seção **Quando der** (sem horário) | ✅ | ✅ | — |
 | Linha **AGORA** (borda escura) | Abre o Modo foco | ✅ | — |
 | Tocar numa linha pendente | Abre o Modo foco dela | ✅ | — |
 | **Segurar** uma linha | Mesmo modal de ações rápidas (feita/pendente, excluir) | ✅ | `PATCH` / `DELETE /tasks/{id}`. |
 | Checkbox | Conclui/desfaz | ✅ | `PATCH /tasks/{id}`. |
 | Ordem das feitas | Feitas descem pro fim de cada seção, o resto mantém a ordem | ✅ | Servidor pode já devolver ordenado. |
-| Origem "Google Agenda" na meta | Dado de exemplo | ⏳ | Sync real (seção 4). |
+| Origem "Google Agenda" na meta | Dado de exemplo | ⏳ | **Remover** — Google fora do escopo. |
 | Marca d'água com dia da semana | Visual | ✅ | — |
 
 ### 2.4 Nova tarefa (`nova-tarefa.tsx`, sheet)
@@ -121,7 +123,7 @@ Referência: canvas "Um por Vez — telas básicas" no Claude Design (versão pr
 | Chips **Quando?** | Hoje / Amanhã / Essa semana / Algum dia | 🟡 | Hoje é rótulo; com API vira `dueDate` calculada. "Amanhã" não migra sozinho pra "Hoje" no dia seguinte até lá. |
 | Chips **Rotina** | Não / Toda semana / Fins de semana (salva o tipo) | 🟡 | Recorrência real gerada no servidor (job diário). |
 | **Horário** | Toque abre modal com roda (nativa no iOS, recriada no Android); Definir / Cancelar / Remover | ✅ | — |
-| **Lembrete antes** (só com horário) | Na hora / 5 / 15 / 30 min / 1 h — **salva, mas ainda não notifica** | 🟡 | Notificação local agendada (`expo-notifications`, seção 5). |
+| **Lembrete antes** (só com horário) | Na hora / 5 / 15 / 30 min / 1 h — **salva, mas ainda não notifica** | 🟡 | Push enviado pelo servidor (seção 5); local só como fallback, a confirmar. |
 | **Tempo estimado** | 15–90 min, só estimativa (sem timer); aparece na meta da tarefa e no foco | ✅ | — |
 | **Notas** | Abre um modal de texto (Salvar / Cancelar / Apagar notas); aparece no Modo foco | ✅ | — |
 | **Adicionar** | Cria e fecha (desabilitado sem título) | ✅ | `POST /tasks`. |
@@ -151,12 +153,13 @@ Referência: canvas "Um por Vez — telas básicas" no Claude Design (versão pr
 
 | Elemento | Ação hoje | Status | Com a API |
 |---|---|---|---|
-| Avatar + nome | Fixo "Pedro" | 🟡 | `GET /me`, edição de nome. |
+| Avatar + nome | Fixo "Pedro" | 🟡 | Nome do perfil logado (`GET /me`); edição depois (`PATCH /me`). |
 | Card "feitas hoje" | Conta concluídas/total de hoje | ✅ | — |
 | Card "rotinas ativas" | Conta rotinas ligadas | ✅ | — |
-| **Google Agenda** | Mostra alerta "chega com a API" | ⏳ | OAuth + sync (seção 4). |
+| **Google Agenda** | Mostra alerta "chega com a API" | ⏳ | **Remover** — fora do escopo. |
 | **Limpar concluídas** | Confirma e remove concluídas | 🟡 | `POST /tasks/clear-completed`. Conflita com feitas como histórico — ver P2 no mapeamento. |
-| **Restaurar exemplo** | Confirma e volta aos dados de exemplo | ✅ | Remover quando houver API (ou virar "apagar meus dados"). |
+| **Restaurar exemplo** | Confirma e volta aos dados de exemplo | ✅ | Só em dev (`POST /dev/seed` no perfil logado); some em produção. |
+| **Sair** *(planejado)* | — | ⏳ | Confirma → `POST /auth/logout`, apaga tokens e cache do perfil, cancela lembretes locais (se houver), vai pra Entrar. A sessão revogada leva o push token junto. |
 
 ### 2.8 Tab bar + FAB (`(tabs)/_layout.tsx`)
 
@@ -181,71 +184,96 @@ não desenha sob ancestral com alpha < 1 e não se recupera.
 ## 3. API (`um-por-vez-api`, .NET 10)
 
 > Mapeamento completo (regras de negócio, modelo em C#, contratos, validação, jobs, pendências e
-> fases) em **`um-por-vez-api/docs/MAPEAMENTO.md`**. Abaixo, o resumo.
+> fases) em **`um-por-vez-api/docs/MAPEAMENTO.md`**. Abaixo, o resumo do que importa pro app.
+
+**Multiusuário:** cada perfil tem suas tarefas, rotinas e dias. O app nunca manda `userId` — o
+servidor sabe quem é pelo token. Fora do escopo: Google Agenda. Push pelo servidor entra como
+serviço de notificações próprio (outbox, fila, worker), depois da auth — ver seção 7 do mapeamento.
 
 ### Modelo
 
 ```text
-Task     { id, title, area, when, dueDate?, time?, reminder?, estimate?, notes?, total?, done, completed, recurrence, routineId?, source?, externalId?, order, createdAt, updatedAt }
-Routine  { id, name, icon, schedule, days?, items[], active }
-User     { id, name, currentTaskId?, googleConnected }
-Day      { date (YYYY-MM-DD, fuso do usuário), done, total }   // derivado das Tasks, não precisa tabela própria
+User     { id, name, email, timeZone, currentTaskId? }
+Session  { id, userId, device, pushToken?, lastUsedAt, expiresAt (= lastUsedAt + 30 dias), revokedAt? }   // só servidor
+Task     { id, userId, title, area, when, dueDate?, time?, reminder?, estimate?, notes?, total?, done, completed, recurrence, routineId?, order }
+Routine  { id, userId, name, icon, schedule, days[], items[], active }
+DayLog   { userId, date, total, done, items[] }   // foto do dia, gravada no fechamento
 ```
 
-### Endpoints propostos
+### Endpoints
 
 | Método | Rota | Usado por |
 |---|---|---|
-| GET | `/me` | Eu |
+| POST | `/auth/register` · `/auth/login` | Cadastro, Entrar |
+| POST | `/auth/refresh` | Automático (access vencido / abrir o app) |
+| POST | `/auth/logout` | Eu → Sair |
+| PUT / DELETE | `/me/push-token` | Automático: após login/abertura com permissão; remove se a permissão for negada |
+| GET | `/me` | Eu, saudação da Hoje |
 | GET | `/today` | Hoje (tela inteira numa chamada: tarefas, "agora", contagens) |
 | PUT | `/me/current-task` | Tocar na linha (escolhe o "agora") |
 | GET | `/tasks?view=today\|upcoming&area` | Tarefas |
+| GET | `/tasks/{id}` | Modo foco |
 | POST | `/tasks` | Nova tarefa |
-| PATCH | `/tasks/{id}` | Checkbox, edição, ações rápidas |
+| PATCH | `/tasks/{id}` | Checkbox, ações rápidas |
 | DELETE | `/tasks/{id}` | Ações rápidas → Excluir |
 | POST | `/tasks/{id}/step` · `/finish` · `/defer` | Modo foco, Hoje |
 | POST | `/tasks/clear-completed` | Eu → Limpar concluídas (vira arquivar, ver P2 no mapeamento) |
 | GET/POST/PATCH | `/routines`, `/routines/{id}` | Rotinas, Nova rotina |
 | GET | `/days?from&to` | Faixa da semana: `{ date, done, total }` por dia |
-| GET | `/days/{date}` | Resumo de um dia (tarefas daquele dia, passado ou futuro) |
-| POST | `/integrations/google/connect` · `/sync` | Eu → Google Agenda |
+| GET | `/days/{date}` | Resumo de um dia (passado ou futuro) |
+| POST | `/dev/seed` | Eu → Restaurar exemplo (só dev) |
+| POST | `/dev/notify-me` | Testar push de ponta a ponta (só dev) |
 
 ### Ordem sugerida
 
-1. **Persistência local primeiro** (antes da API): `@react-native-async-storage/async-storage` 2.2.0 (mesma versão do outro projeto) salvando o `state` do store. Resolve o "some no reload" sem depender do servidor.
-2. CRUD de tarefas na API + camada `src/api.ts` com React Query (`@tanstack/react-query`) substituindo o `useReducer`.
-3. Rotinas + job diário que gera as tarefas do dia.
-4. `dueDate` real (substitui o rótulo "Quando?").
-5. Google Agenda.
-6. Notificações de horário (`expo-notifications`).
+1. API: estrutura base → banco → **auth e sessão** → infra de notificações → tarefas por usuário (fases 0–3 do mapeamento; notificações é a 2.5).
+2. App: telas Entrar/Cadastro + sessão (seção 4) e troca do `useReducer` por `src/api.ts` com React Query.
+3. Dias/histórico real (some o `seedHistory`).
+4. Rotinas + job que gera as tarefas do dia.
+5. App: push token, tocar na notificação abre a tarefa e fallback local se confirmado (seção 5).
 
 ### Riscos de endpoint e rate limit (checar ao implementar)
 
-- **Base URL nunca hardcoded.** Usar `EXPO_PUBLIC_API_URL` com valores separados para dev e prod. No celular físico, `localhost` aponta pro próprio aparelho: em dev, usar o IP do Mac na rede (`http://192.168.x.x:5025`) e a API escutando em `0.0.0.0`.
-- **Sem chamadas em loop:** botões que mudam estado (Concluí uma, checkbox) devem fazer update otimista e uma única chamada; nada de refetch da lista inteira a cada toque.
-- **429 / falhas:** retry com backoff exponencial só para GET; mutações com fila e reenvio quando a rede voltar.
-- **Google Calendar API:** tem cota por usuário. Sincronizar sob demanda (abrir o app ou puxar pra atualizar) e via webhook (`watch`), nunca em polling curto. Token OAuth só no servidor, nunca no app.
+- **Base URL nunca hardcoded.** `EXPO_PUBLIC_API_URL` com valores separados pra dev e prod. No celular físico, `localhost` é o próprio aparelho: em dev usar o IP do Mac na rede (`http://192.168.x.x:5025`) e a API escutando em `0.0.0.0`. HTTP em dev exige exceção do ATS (iOS) e cleartext (Android); prod só HTTPS.
+- **Sem chamadas em loop:** checkbox, "Concluí uma", "Depois" fazem update otimista e uma única chamada; nada de refetch da lista inteira a cada toque.
+- **429 / falhas:** respeitar `Retry-After`; retry com backoff exponencial só pra GET; mutações em fila, em sequência (não paralelas), reenviadas quando a rede voltar.
+- **Refresh único:** se várias chamadas tomarem 401 juntas, só uma faz `/auth/refresh` e as outras esperam. Com rotação de token, dois refresh simultâneos derrubam a sessão (o servidor trata como token roubado).
+- **Login tem rate limit apertado** (5/min): a tela Entrar precisa mostrar "muitas tentativas, espere um pouco" no 429, sem botão que reenvia sozinho.
 
 ---
 
-## 4. Integração Google Agenda (planejada)
+## 4. Conta e sessão (app)
 
-1. App abre o fluxo OAuth (`expo-auth-session` / `expo-web-browser`), API troca o code por token.
-2. API lista eventos do dia e cria tarefas com `source: 'google'` e `externalId` (idempotente por `externalId`).
-3. Eventos aparecem em **Com horário**; concluir no app não altera o evento no Google (somente leitura na v1).
+| Item | Como |
+|---|---|
+| Telas | `entrar` e `cadastro` fora das abas. Root layout usa `Stack.Protected` (expo-router): logado vê as abas, deslogado vê só Entrar/Cadastro. |
+| Tokens | `expo-secure-store` (Keychain no iOS, Keystore no Android). Nunca AsyncStorage. |
+| Abrir o app | Tem refresh token salvo? Chama `/auth/refresh` → entra direto. 401 → apaga e mostra Entrar. Sem rede → entra com cache local e tenta de novo depois. |
+| Sessão de 30 dias | Renovada a cada refresh. Quem abre o app pelo menos uma vez a cada 30 dias nunca é deslogado; 30 dias parado → próxima abertura cai em Entrar. |
+| Access vencido no meio do uso | Cliente HTTP intercepta 401 → um único refresh → repete a chamada. Refresh falhou → deslogar. |
+| Dados por perfil | Cache (React Query / persistência local) separado por `userId` e **apagado no Sair**. Trocar de conta no mesmo aparelho não mostra nada do perfil anterior. |
+| Sair | Eu → Sair (confirma) → `/auth/logout` (revoga a sessão e o push token dela) → limpa tokens, cache e lembretes locais → Entrar. Se a chamada falhar (sem rede), desloga localmente mesmo assim. |
+| Android | Voltar do sistema na tela Entrar fecha o app (não volta pra aba logada). |
 
 ---
 
-## 5. Notificações
+## 5. Notificações (push pelo servidor)
 
-1. **Locais primeiro** (sem servidor): `expo-notifications` agenda no próprio aparelho o aviso de
-   tarefas com horário e o início das rotinas. Funciona offline.
-2. **Push depois, dentro da própria API** (não um serviço separado): app registra o Expo Push Token
-   (`POST /devices`); um `BackgroundService` do .NET (ou Hangfire/Quartz) decide o que avisar e
-   chama o Expo Push API (`https://exp.host/--/api/v2/push/send`), que entrega via APNs/FCM.
-   Cuidados: envio em lote (≤ 100 por request), retry com backoff em 429, remover tokens com
-   `DeviceNotRegistered`, access token do Expo só no servidor.
-3. Serviço separado só se houver volume alto ou mais de um app consumindo.
+O lembrete de tarefa com horário (`time - reminder`) e o início de rotina com horário chegam por
+**push enviado pela API**: outbox → RabbitMQ → worker → Expo Push (detalhes na seção 7 do
+mapeamento). Funciona com o app fechado e em qualquer aparelho logado. Lado do app:
+
+- Pedir permissão de notificação só quando a pessoa definir o primeiro lembrete, não na abertura.
+- Com permissão: `getExpoPushTokenAsync` (precisa de `projectId` do EAS e build de desenvolvimento;
+  Expo Go não serve) → `PUT /me/push-token`. Repetir no login e na abertura (o token pode mudar).
+- Permissão negada depois → `DELETE /me/push-token`.
+- Android: criar o canal de notificação (ex.: "Lembretes") antes de receber o primeiro push.
+- Tocar na notificação abre o Modo foco da tarefa (`data.taskId` no payload).
+- Criar/editar/concluir/excluir tarefa não agenda nada no app: o servidor cuida (outbox).
+- Sair → a sessão revogada leva o push token; o próximo perfil no aparelho não recebe aviso do anterior.
+
+**Decisão a confirmar — fallback local:** manter `expo-notifications` local só quando estiver offline
+ou sem push (ex.: agendou sem rede), cancelando o local quando a API confirmar. Alternativa: só push.
 
 ## 6. Pendências visuais e de plataforma
 
@@ -268,6 +296,8 @@ Rodar em **iOS (simulador iOS 26)** e **Android (emulador Pixel 7)** após cada 
 - [ ] Nova tarefa: X; arrastar pra fechar; − e + de atividades (limites 0 e 20); chips; Horário (Definir/Cancelar/Remover); Lembrete só com horário; Tempo estimado; Notas (Salvar/Apagar); Adicionar desabilitado sem título; teclado não cobre o botão.
 - [ ] Rotinas: expandir; toggle; Nova rotina.
 - [ ] Nova rotina: adicionar/remover item; Criar rotina desabilitado sem nome/itens.
-- [ ] Eu: Google Agenda (alerta); Limpar concluídas (confirmar/cancelar); Restaurar exemplo.
+- [ ] Eu: Limpar concluídas (confirmar/cancelar); Restaurar exemplo; Sair (quando existir).
+- [ ] Conta (quando existir): cadastrar; entrar; senha errada; 429 no login; fechar e abrir o app continua logado; sair limpa tudo; entrar com outro perfil não mostra dado do anterior; voltar do Android em Entrar.
+- [ ] Notificações (quando existir): permissão pedida só no primeiro lembrete; push chega com app fechado; tocar abre o foco; editar horário não manda aviso duplicado; concluir antes cancela; sair para de receber.
 - [ ] Tab bar: 4 abas + FAB; swipe lateral entre todas as abas (ida e volta).
 - [ ] Animação: Depois / concluir / nova tarefa deslizam os itens; glass continua visível depois.
