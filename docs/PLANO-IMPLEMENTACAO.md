@@ -188,7 +188,7 @@ não desenha sob ancestral com alpha < 1 e não se recupera.
 
 **Multiusuário:** cada perfil tem suas tarefas, rotinas e dias. O app nunca manda `userId` — o
 servidor sabe quem é pelo token. Fora do escopo: Google Agenda. Push pelo servidor entra como
-serviço de notificações próprio (outbox, fila, worker), depois da auth — ver seção 7 do mapeamento.
+serviço de notificações próprio (outbox, fila, worker), na última etapa — ver seção 7 do mapeamento.
 
 ### Modelo
 
@@ -226,11 +226,11 @@ DayLog   { userId, date, total, done, items[] }   // foto do dia, gravada no fec
 
 ### Ordem sugerida
 
-1. API: estrutura base → banco → **auth e sessão** → infra de notificações → tarefas por usuário (fases 0–3 do mapeamento; notificações é a 2.5).
+1. API: estrutura base → banco → **auth e sessão** → tarefas por usuário (etapas 0–3 do sumário da API).
 2. App: telas Entrar/Cadastro + sessão (seção 4) e troca do `useReducer` por `src/api.ts` com React Query.
 3. Dias/histórico real (some o `seedHistory`).
 4. Rotinas + job que gera as tarefas do dia.
-5. App: push token, tocar na notificação abre a tarefa e fallback local se confirmado (seção 5).
+5. Notificações: serviço na API; no app, push token, tocar na notificação abre a tarefa e fallback local se confirmado (seção 5).
 
 ### Riscos de endpoint e rate limit (checar ao implementar)
 
@@ -247,6 +247,7 @@ DayLog   { userId, date, total, done, items[] }   // foto do dia, gravada no fec
 | Item | Como |
 |---|---|
 | Telas | `entrar` e `cadastro` fora das abas. Root layout usa `Stack.Protected` (expo-router): logado vê as abas, deslogado vê só Entrar/Cadastro. |
+| Fuso no cadastro | O app envia o fuso do celular em `timeZone`, sem perguntar. É ele que define quando o dia vira. |
 | Tokens | `expo-secure-store` (Keychain no iOS, Keystore no Android). Nunca AsyncStorage. |
 | Abrir o app | Tem refresh token salvo? Chama `/auth/refresh` → entra direto. 401 → apaga e mostra Entrar. Sem rede → entra com cache local e tenta de novo depois. |
 | Sessão de 30 dias | Renovada a cada refresh. Quem abre o app pelo menos uma vez a cada 30 dias nunca é deslogado; 30 dias parado → próxima abertura cai em Entrar. |
